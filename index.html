@@ -287,12 +287,15 @@ void main(){
         planetCol += vec3(1.0, 0.72, 0.38) * city * (1.0 - term) * 1.6;
         planetCol += vec3(0.012, 0.025, 0.06) * (1.0 - term);
         // 大气层：蓝色辉光边缘，晨昏线带暖色
-        float fres = pow(1.0 - z, 3.0);
-        float litSide = 0.30 + 0.70 * clamp(dot(normalize(vec3(sp, 0.0) + 0.0001), lightDir), 0.0, 1.0);
-        planetCol += vec3(0.22, 0.48, 1.0) * fres * litSide * 1.05;
-        planetCol += vec3(0.70, 0.85, 1.0) * pow(1.0 - z, 10.0) * litSide * 1.5;
-        float dusk = exp(-abs(ndl) * 5.5) * pow(1.0 - z, 2.0);
-        planetCol += vec3(0.95, 0.45, 0.20) * dusk * 0.55;
+        float fres = pow(1.0 - z, 4.5);
+        float litSide = 0.25 + 0.75 * clamp(dot(normalize(vec3(sp, 0.0) + 0.0001), lightDir), 0.0, 1.0);
+        // 薄薄一圈蓝色大气（电影感，不做厚卡通光晕）
+        planetCol += vec3(0.20, 0.46, 1.0) * fres * litSide * 0.9;
+        planetCol += vec3(0.75, 0.88, 1.0) * pow(1.0 - z, 16.0) * litSide * 1.9;
+        // 太阳从边缘升起：金色晨昏线
+        float dusk = exp(-abs(ndl + 0.03) * 7.0);
+        planetCol += vec3(1.0, 0.55, 0.18) * dusk * pow(1.0 - z, 1.6) * 0.95;
+        planetCol += vec3(1.0, 0.75, 0.35) * exp(-abs(ndl) * 14.0) * 0.35 * term;
         col = mix(col, planetCol, planetMask);
         // 球外大气晕
         float halo = exp(-max(pd - pr, 0.0) * 22.0) * step(pr, pd);
