@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>致刘字凡：星河自由响应版</title>
+    <meta name="theme-color" id="theme-color" content="#f6f0e6">
     <meta name="description" content="致刘字凡：这是我为你编织的星河">
     <meta property="og:title" content="致刘字凡：星河自由响应版">
     <meta property="og:description" content="这是我为你编织的星河，打开看看">
@@ -11,9 +12,9 @@
     <meta property="og:url" content="https://long666long6.github.io/">
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%E2%9D%A4%EF%B8%8F%3C/text%3E%3C/svg%3E">
     <style>
-        :root { --p: #ff4d7d; --a: #ffcf33; --bg: #0d0208; }
+        :root { --p: #ff4d7d; --a: #ffcf33; --bg: #160a2a; }
         * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-        body, html { margin: 0; padding: 0; width: 100%; height: 100%; background: var(--bg); overflow: hidden; font-family: -apple-system, "PingFang SC", sans-serif; }
+        body, html { margin: 0; padding: 0; width: 100%; height: 100%; background: radial-gradient(120% 90% at 80% 0%, #2b1450 0%, #1b0f33 45%, #0d0620 100%); overflow: hidden; font-family: -apple-system, "PingFang SC", sans-serif; }
 
         /* 1. 加载与信笺层：信纸感，克制素色 */
         #init-layer {
@@ -87,7 +88,42 @@
         /* 摄像头小窗：保持小尺寸，不挡画面 */
         #input_video { position: fixed; top: calc(10px + env(safe-area-inset-top)); right: 10px; width: 50px; height: 70px; border-radius: 8px; opacity: 0.35; transform: scaleX(-1); object-fit: cover; z-index: 100; pointer-events: none; }
 
-        canvas { display: block; width: 100vw; height: 100vh; }
+        /* 深空背景：星云雾气 + 远景星点，不再纯黑 */
+        #nebula { position: fixed; inset: -10%; z-index: 0; pointer-events: none;
+            background:
+              radial-gradient(45% 32% at 78% 18%, rgba(255,77,125,0.28), transparent 70%),
+              radial-gradient(55% 40% at 15% 30%, rgba(124,58,237,0.32), transparent 70%),
+              radial-gradient(50% 38% at 85% 78%, rgba(37,99,235,0.26), transparent 70%),
+              radial-gradient(40% 30% at 30% 85%, rgba(236,72,153,0.18), transparent 70%);
+            filter: blur(6px); animation: nebula-drift 26s ease-in-out infinite alternate; }
+        @keyframes nebula-drift { from { transform: translate3d(-1.5%, -1%, 0) scale(1); } to { transform: translate3d(1.5%, 1.5%, 0) scale(1.06); } }
+        #far-stars { position: fixed; inset: 0; z-index: 0; pointer-events: none; opacity: .8;
+            background-image:
+              radial-gradient(1px 1px at 12% 22%, #fff, transparent),
+              radial-gradient(1.5px 1.5px at 32% 68%, #ffe4ec, transparent),
+              radial-gradient(1px 1px at 54% 14%, #dbeafe, transparent),
+              radial-gradient(1px 1px at 71% 42%, #fff, transparent),
+              radial-gradient(1.5px 1.5px at 88% 26%, #fef3c7, transparent),
+              radial-gradient(1px 1px at 24% 88%, #fff, transparent),
+              radial-gradient(1px 1px at 63% 82%, #ffe4ec, transparent),
+              radial-gradient(1px 1px at 44% 36%, #fff, transparent),
+              radial-gradient(1.5px 1.5px at 8% 54%, #dbeafe, transparent),
+              radial-gradient(1px 1px at 94% 64%, #fff, transparent);
+            background-size: 340px 340px; }
+        /* 星球：左下角升起，带大气光晕和光环 */
+        #planet { position: fixed; z-index: 1; pointer-events: none;
+            width: 72vmin; height: 72vmin; left: -30vmin; bottom: -34vmin; border-radius: 50%;
+            background:
+              radial-gradient(circle at 68% 30%, rgba(255,214,232,.95) 0%, rgba(244,114,182,.85) 26%, rgba(168,85,247,.75) 52%, rgba(76,29,149,.9) 78%, rgba(30,10,60,1) 100%);
+            box-shadow: 0 0 60px 18px rgba(217,70,239,.35), 0 0 140px 50px rgba(124,58,237,.25), inset -30px -24px 70px rgba(10,0,30,.75), inset 14px 12px 44px rgba(255,255,255,.28);
+            animation: planet-float 9s ease-in-out infinite alternate; }
+        #planet::after { content: ''; position: absolute; left: 50%; top: 50%; width: 150%; height: 34%;
+            transform: translate(-50%,-50%) rotate(-16deg); border-radius: 50%;
+            border: 3px solid rgba(255,207,231,.35);
+            box-shadow: 0 0 24px rgba(244,114,182,.35), inset 0 0 24px rgba(244,114,182,.25); }
+        @keyframes planet-float { from { transform: translateY(0); } to { transform: translateY(-10px); } }
+        @media (prefers-reduced-motion: reduce) { #nebula, #planet { animation: none; } }
+        canvas { display: block; width: 100vw; height: 100vh; position: fixed; inset: 0; z-index: 2; }
     </style>
 </head>
 <body>
@@ -121,6 +157,7 @@
     <div class="sub-text" id="t2">万物不及你温柔</div>
 </div>
 
+<div id="nebula"></div><div id="far-stars"></div><div id="planet"></div>
 <canvas id="stage"></canvas>
 
 <script>
@@ -180,7 +217,18 @@ class StarSystem {
         this.camera.updateProjectionMatrix();
         this.renderer.setSize(w, h);
         this.shapeScale = Math.min(1, (w / h) / 0.85);
-        if (this.material) this.material.uniforms.uScale.value = this.shapeScale;
+        if (this.material) {
+            this.material.uniforms.uScale.value = this.shapeScale;
+            const el = document.getElementById('planet');
+            if (el) {
+                const r = el.getBoundingClientRect();
+                const visH = 2 * 55 * Math.tan(75 * Math.PI / 360);
+                const visW = visH * (w / h);
+                this.material.uniforms.uPlanet.value.set(
+                    ((r.left + r.width / 2) / w - 0.5) * visW,
+                    (0.5 - (r.top + r.height / 2) / h) * visH);
+            }
+        }
     }
 
     init() {
@@ -230,15 +278,18 @@ class StarSystem {
                 uCenterMix: { value: 0 },
                 uScale: { value: 1 },
                 uRotate: { value: 0 },
-                uPixelRatio: { value: Math.min(window.devicePixelRatio || 1, 1.5) }
+                uPixelRatio: { value: Math.min(window.devicePixelRatio || 1, 1.5) },
+                uGravity: { value: 1 },
+                uPlanet: { value: new THREE.Vector2(-16, -34) }
             },
             vertexShader: `
                 attribute vec3 aFrom; attribute vec3 aTo; attribute vec3 aColor; attribute float aSeed;
                 uniform float uProgress; uniform float uTime; uniform vec2 uCenter;
                 uniform float uCenterMix; uniform float uScale; uniform float uRotate; uniform float uPixelRatio;
-                varying vec3 vColor;
+                uniform float uGravity; uniform vec2 uPlanet;
+                varying vec3 vColor; varying float vAlpha;
                 void main() {
-                    vColor = aColor;
+                    vColor = aColor; vAlpha = 1.0;
                     float e = uProgress * uProgress * (3.0 - 2.0 * uProgress);
                     vec3 p = mix(aFrom, aTo, e);
                     float ang = uTime * 0.25 * uRotate;
@@ -246,6 +297,18 @@ class StarSystem {
                     p.xy = mat2(ca, -sa, sa, ca) * p.xy;
                     p.xy *= mix(1.0, uScale, uCenterMix);
                     p.xy += uCenter * uCenterMix;
+                    if (uGravity > 0.001) {
+                        // 引力汇聚：粒子螺旋着被星球吸过去，越近越亮，变成星
+                        float cyc = fract(uTime * 0.055 + aSeed * 0.137);
+                        vec2 rel = p.xy - uPlanet;
+                        float ga = cyc * 3.2;
+                        float gca = cos(ga), gsa = sin(ga);
+                        rel = mat2(gca, -gsa, gsa, gca) * rel;
+                        vec2 sucked = uPlanet + rel * (1.0 - cyc * 0.94);
+                        p.xy = mix(p.xy, sucked, uGravity);
+                        vColor = mix(vColor, vec3(1.0, 0.92, 0.78), cyc * uGravity * 0.8);
+                        vAlpha = mix(1.0, smoothstep(0.0, 0.12, cyc) * (1.0 - smoothstep(0.92, 1.0, cyc)), uGravity);
+                    }
                     p.x += sin(uTime * 0.4 + aSeed) * 0.35;
                     p.y += cos(uTime * 0.35 + aSeed * 1.7) * 0.35;
                     vec4 mv = modelViewMatrix * vec4(p, 1.0);
@@ -253,10 +316,10 @@ class StarSystem {
                     gl_Position = projectionMatrix * mv;
                 }`,
             fragmentShader: `
-                varying vec3 vColor;
+                varying vec3 vColor; varying float vAlpha;
                 void main() {
                     float d = length(gl_PointCoord - 0.5);
-                    float alpha = smoothstep(0.5, 0.0, d) * 0.85;
+                    float alpha = smoothstep(0.5, 0.0, d) * 0.85 * vAlpha;
                     gl_FragColor = vec4(vColor, alpha);
                 }`
         });
@@ -286,6 +349,8 @@ class StarSystem {
         this.centerMixTo = mode === 'IDLE' ? 0 : 1;
         this.rotateFrom = this.material.uniforms.uRotate.value;
         this.rotateTo = mode === 'ROCK' ? 1 : 0;
+        this.gravityFrom = this.material.uniforms.uGravity.value;
+        this.gravityTo = mode === 'IDLE' ? 1 : 0;
     }
 
     animate() {
@@ -299,6 +364,7 @@ class StarSystem {
             const e = this.progress;
             u.uCenterMix.value = (this.centerMixFrom || 0) + ((this.centerMixTo || 0) - (this.centerMixFrom || 0)) * e;
             u.uRotate.value = (this.rotateFrom || 0) + ((this.rotateTo || 0) - (this.rotateFrom || 0)) * e;
+            u.uGravity.value = (this.gravityFrom != null ? this.gravityFrom : 1) + ((this.gravityTo != null ? this.gravityTo : 1) - (this.gravityFrom != null ? this.gravityFrom : 1)) * e;
         }
         // 中心平滑跟随手
         this.centerSmooth.x += (this.center.x - this.centerSmooth.x) * 0.12;
@@ -480,6 +546,7 @@ const App = {
             const video = document.getElementById('input_video');
             video.srcObject = stream;
             await video.play().catch(() => {});
+            document.getElementById('theme-color').setAttribute('content', '#1b0f33');
             document.getElementById('init-layer').style.opacity = 0;
             setTimeout(() => {
                 document.getElementById('init-layer').style.display = 'none';
