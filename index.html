@@ -154,7 +154,7 @@ const HANDS_BASES = [
 // --- 粒子引擎：位置计算全在 GPU 顶点着色器，JS 每帧只传几个 uniform ---
 class StarSystem {
     constructor() {
-        this.particleCount = window.innerWidth < 600 ? 30000 : 60000;
+        this.particleCount = window.innerWidth < 600 ? 14000 : 28000;
         this.scene = new THREE.Scene();
         this.camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
         this.camera.position.z = 55;
@@ -248,7 +248,7 @@ class StarSystem {
                     p.x += sin(uTime * 0.4 + aSeed) * 0.35;
                     p.y += cos(uTime * 0.35 + aSeed * 1.7) * 0.35;
                     vec4 mv = modelViewMatrix * vec4(p, 1.0);
-                    gl_PointSize = (26.0 * uPixelRatio) / -mv.z;
+                    gl_PointSize = (52.0 * uPixelRatio) / -mv.z;
                     gl_Position = projectionMatrix * mv;
                 }`,
             fragmentShader: `
