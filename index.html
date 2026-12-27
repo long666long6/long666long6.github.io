@@ -12,7 +12,7 @@
     <meta property="og:url" content="https://long666long6.github.io/">
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%E2%9D%A4%EF%B8%8F%3C/text%3E%3C/svg%3E">
     <style>
-        :root { --p: #ff4d7d; --a: #ffcf33; --bg: #160a2a; }
+        :root { --p: #7fb2ff; --a: #ffd98a; --bg: #0a0f1e; }
         * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
         body, html { margin: 0; padding: 0; width: 100%; height: 100%; background: #05070f; overflow: hidden; font-family: -apple-system, "PingFang SC", sans-serif; }
 
@@ -63,14 +63,24 @@
             position: absolute; top: calc(8% + env(safe-area-inset-top)); left: 0; width: 100%; text-align: center;
             z-index: 500; pointer-events: none; opacity: 0; transition: opacity 1s; padding: 0 92px 0 16px;
         }
-        .step-info { display: block; color: var(--a); font-size: 10px; line-height: 1.6; letter-spacing: 3px; text-shadow: 0 1px 6px rgba(0,0,0,0.9); }
-        .step-desc { display: block; color: #fff; font-size: 1.3rem; line-height: 1.5; font-weight: bold; margin-top: 8px; text-shadow: 0 0 15px var(--p), 0 1px 6px rgba(0,0,0,0.9); }
+        /* 星空字体：教程引导与告白文字统一，宋体打底+星光渐变+细微发光 */
+        .star-text {
+            font-family: "Songti SC", "STSong", "Noto Serif SC", "SimSun", serif;
+            background: linear-gradient(180deg, #ffffff 0%, #dbe7ff 45%, #a9c2f2 78%, #e8d9b0 100%);
+            -webkit-background-clip: text; background-clip: text;
+            -webkit-text-fill-color: transparent; color: transparent;
+            filter: drop-shadow(0 0 6px rgba(170,200,255,0.55)) drop-shadow(0 1px 8px rgba(0,0,0,0.85));
+        }
+        .step-info { display: block; font-size: 12px; line-height: 1.6; letter-spacing: 5px; }
+        .step-desc { display: block; font-size: 1.35rem; line-height: 1.5; font-weight: 600; letter-spacing: 3px; margin-top: 10px; }
         #hold-bar-wrap { width: 120px; height: 3px; margin: 14px auto 0; background: rgba(255,255,255,0.15); border-radius: 3px; overflow: hidden; opacity: 0; transition: opacity .3s; }
         #hold-bar { height: 100%; width: 0%; background: var(--a); box-shadow: 0 0 8px var(--a); }
         #free-hint {
             position: absolute; bottom: calc(22px + env(safe-area-inset-bottom)); width: 100%; text-align: center;
             z-index: 100; pointer-events: none; opacity: 0; transition: opacity 1s;
-            color: rgba(255,220,229,0.65); font-size: 12px; letter-spacing: 2px; padding: 0 16px;
+            font-family: "Songti SC", "STSong", "Noto Serif SC", "SimSun", serif;
+            color: rgba(219,231,255,0.85); font-size: 13px; letter-spacing: 3px; padding: 0 16px;
+            text-shadow: 0 0 8px rgba(170,200,255,0.5), 0 1px 6px rgba(0,0,0,0.9);
         }
 
         /* 3. 告白文字 UI */
@@ -79,14 +89,14 @@
             justify-content: center; align-items: center; pointer-events: none; z-index: 10;
         }
         .main-text {
-            font-size: min(11vw, 72px); font-weight: 900; color: #fff; opacity: 0;
-            text-shadow: 0 0 30px var(--p); transition: opacity 0.6s, transform 0.6s; transform: scale(0.8);
+            font-size: min(11vw, 72px); font-weight: 700; letter-spacing: 6px; opacity: 0;
+            transition: opacity 0.6s, transform 0.6s; transform: scale(0.92);
             text-align: center; padding: 0 20px;
         }
-        .sub-text { font-size: min(4.5vw, 28px); color: var(--a); opacity: 0; margin-top: 15px; letter-spacing: 4px; transition: opacity 0.8s; text-align: center; padding: 0 16px; }
+        .sub-text { font-size: min(4.5vw, 28px); font-weight: 500; opacity: 0; margin-top: 18px; letter-spacing: 7px; transition: opacity 0.8s; text-align: center; padding: 0 16px; }
 
         /* 摄像头小窗：保持小尺寸，不挡画面 */
-        #input_video { position: fixed; top: calc(10px + env(safe-area-inset-top)); right: 10px; width: 72px; height: 96px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.45); box-shadow: 0 2px 12px rgba(0,0,0,0.45); opacity: 0.85; transform: scaleX(-1); object-fit: cover; z-index: 1000; pointer-events: none; }
+        #input_video { position: fixed; top: env(safe-area-inset-top, 0px); right: 0; width: 72px; height: 96px; border-radius: 0 0 0 10px; border-left: 1px solid rgba(255,255,255,0.45); border-bottom: 1px solid rgba(255,255,255,0.45); box-shadow: 0 2px 12px rgba(0,0,0,0.45); opacity: 0.85; transform: scaleX(-1); object-fit: cover; z-index: 1000; pointer-events: none; }
 
         #bg { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 0; pointer-events: none; }
         canvas { display: block; width: 100vw; height: 100vh; position: fixed; inset: 0; z-index: 2; }
@@ -110,17 +120,17 @@
 </div>
 
 <div id="tutorial-hud">
-    <div class="step-info" id="step-count">第 1 步 / 共 3 步</div>
-    <div class="step-desc" id="step-desc">双手拼成一个爱心</div>
+    <div class="step-info star-text" id="step-count">第 1 步 / 共 3 步</div>
+    <div class="step-desc star-text" id="step-desc">双手拼成一个爱心</div>
     <div id="hold-bar-wrap"><div id="hold-bar"></div></div>
 </div>
-<div id="free-hint">双手拼爱心 · 🤟 · 张开手掌，随便玩</div>
+<div id="free-hint">双手拼爱心 · 🤟 旋出一片星系 · 张开手掌放一场星爆</div>
 
 <video id="input_video" playsinline autoplay muted></video>
 
 <div id="ui-layer">
-    <div class="main-text" id="t1">刘字凡</div>
-    <div class="sub-text" id="t2">万物不及你温柔</div>
+    <div class="main-text star-text" id="t1">刘字凡</div>
+    <div class="sub-text star-text" id="t2">万物不及你温柔</div>
 </div>
 
 <canvas id="bg"></canvas>
@@ -386,28 +396,63 @@ class StarSystem {
         const seeds = new Float32Array(n);
         for (let i = 0; i < n; i++) {
             const i3 = i * 3;
-            const t = Math.random() * Math.PI * 2;
-            const thick = 0.75 + Math.random() * 0.45;
-            this.offsets.HEART[i3] = 1.35 * thick * 16 * Math.pow(Math.sin(t), 3) * 0.92;
-            this.offsets.HEART[i3 + 1] = 1.35 * thick * (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) * 0.92 - 2.0;
-            this.offsets.HEART[i3 + 2] = (Math.random() - 0.5) * 6;
-            const a = (i / n) * Math.PI * 16 + (Math.random() - 0.5) * 0.35;
-            const r = 0.38 * a * (0.85 + Math.random() * 0.3);
-            this.offsets.ROCK[i3] = Math.cos(a) * r;
-            this.offsets.ROCK[i3 + 1] = Math.sin(a) * r;
-            this.offsets.ROCK[i3 + 2] = (Math.random() - 0.5) * 8;
-            const ang = Math.random() * Math.PI * 2;
-            const rr = 21 + Math.random() * 11;
-            this.offsets.OPEN[i3] = Math.cos(ang) * rr;
-            this.offsets.OPEN[i3 + 1] = Math.sin(ang) * rr;
-            this.offsets.OPEN[i3 + 2] = (Math.random() - 0.5) * 20;
+            let bright = 0.85 + Math.random() * 0.3;
+            // 实心爱心：25% 描边（更亮），75% 填满内部
+            if (i % 4 === 0) {
+                const t = Math.random() * Math.PI * 2;
+                this.offsets.HEART[i3] = 16 * Math.pow(Math.sin(t), 3) * 1.05;
+                this.offsets.HEART[i3 + 1] = (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) * 1.05 - 2.0;
+                this.offsets.HEART[i3 + 2] = (Math.random() - 0.5) * 2;
+                bright = 1.35;
+            } else {
+                let hx, hy, f;
+                do {
+                    hx = (Math.random() * 2 - 1) * 1.25;
+                    hy = (Math.random() * 2 - 1) * 1.25;
+                    f = Math.pow(hx * hx + hy * hy - 1, 3) - hx * hx * hy * hy * hy;
+                } while (f > 0);
+                this.offsets.HEART[i3] = hx * 16.8;
+                this.offsets.HEART[i3 + 1] = hy * 15.5 - 2.0;
+                this.offsets.HEART[i3 + 2] = (Math.random() - 0.5) * 4;
+                if (f > -0.08) bright = 1.25; // 靠近边缘更亮
+            }
+            // 螺旋星系：三条旋臂 + 致密亮核，盘面压扁倾斜
+            const arm = i % 3;
+            const gr = Math.pow(Math.random(), 0.55) * 27;
+            const ga = arm * (Math.PI * 2 / 3) + gr * 0.24 + (Math.random() + Math.random() - 1) * (0.55 - gr * 0.012);
+            this.offsets.ROCK[i3] = Math.cos(ga) * gr;
+            this.offsets.ROCK[i3 + 1] = Math.sin(ga) * gr * 0.62;
+            this.offsets.ROCK[i3 + 2] = (Math.random() - 0.5) * (6 - gr * 0.12);
+            if (gr < 4) bright = Math.max(bright, 1.5 - gr * 0.1);
+            // 星爆：24 道射线向外绽放 + 少量散落火花（shader 里循环膨胀）
+            if (i % 5 === 0) {
+                const ang = Math.random() * Math.PI * 2;
+                const rr = 6 + Math.pow(Math.random(), 0.7) * 26;
+                this.offsets.OPEN[i3] = Math.cos(ang) * rr;
+                this.offsets.OPEN[i3 + 1] = Math.sin(ang) * rr;
+            } else {
+                const ray = i % 24;
+                const ang = ray / 24 * Math.PI * 2 + (Math.random() - 0.5) * 0.05;
+                const rr = 3 + Math.pow(Math.random(), 0.75) * 29;
+                this.offsets.OPEN[i3] = Math.cos(ang) * rr;
+                this.offsets.OPEN[i3 + 1] = Math.sin(ang) * rr;
+                if (rr < 8) bright = Math.max(bright, 1.4);
+            }
+            this.offsets.OPEN[i3 + 2] = (Math.random() - 0.5) * 8;
             this.offsets.IDLE[i3] = (Math.random() - 0.5) * 150;
             this.offsets.IDLE[i3 + 1] = (Math.random() - 0.5) * 100;
             this.offsets.IDLE[i3 + 2] = (Math.random() - 0.5) * 50;
             seeds[i] = Math.random() * 100;
+            // 星空色：蓝白为主，暖白、淡金点缀，粉色只留极少量
             const c = new THREE.Color();
-            c.setHSL(0.93 + Math.random() * 0.07, 0.85, 0.68);
-            colors[i3] = c.r; colors[i3 + 1] = c.g; colors[i3 + 2] = c.b;
+            const pick = Math.random();
+            if (pick < 0.55) c.setHSL(0.58 + Math.random() * 0.07, 0.35 + Math.random() * 0.3, 0.78 + Math.random() * 0.14);
+            else if (pick < 0.85) c.setHSL(0.09 + Math.random() * 0.04, 0.3 + Math.random() * 0.25, 0.8 + Math.random() * 0.12);
+            else if (pick < 0.97) c.setHSL(0.11, 0.75, 0.62 + Math.random() * 0.12);
+            else c.setHSL(0.94, 0.55, 0.75);
+            colors[i3] = Math.min(1, c.r * bright);
+            colors[i3 + 1] = Math.min(1, c.g * bright);
+            colors[i3 + 2] = Math.min(1, c.b * bright);
         }
         this.aFrom = new THREE.BufferAttribute(this.offsets.IDLE.slice(), 3);
         this.aTo = new THREE.BufferAttribute(this.offsets.IDLE.slice(), 3);
@@ -427,13 +472,14 @@ class StarSystem {
                 uRotate: { value: 0 },
                 uPixelRatio: { value: Math.min(window.devicePixelRatio || 1, 1.5) },
                 uGravity: { value: 1 },
+                uBurst: { value: 0 },
                 uPlanet: { value: new THREE.Vector2(-16, -34) }
             },
             vertexShader: `
                 attribute vec3 aFrom; attribute vec3 aTo; attribute vec3 aColor; attribute float aSeed;
                 uniform float uProgress; uniform float uTime; uniform vec2 uCenter;
                 uniform float uCenterMix; uniform float uScale; uniform float uRotate; uniform float uPixelRatio;
-                uniform float uGravity; uniform vec2 uPlanet;
+                uniform float uGravity; uniform vec2 uPlanet; uniform float uBurst;
                 varying vec3 vColor; varying float vAlpha;
                 void main() {
                     vColor = aColor; vAlpha = 1.0;
@@ -442,6 +488,13 @@ class StarSystem {
                     float ang = uTime * 0.25 * uRotate;
                     float ca = cos(ang), sa = sin(ang);
                     p.xy = mat2(ca, -sa, sa, ca) * p.xy;
+                    if (uBurst > 0.001) {
+                        // 星爆：粒子一波波向外绽放再淡出，像烟花
+                        float bc = fract(uTime * 0.32 + aSeed * 0.061);
+                        p.xy *= mix(1.0, 0.25 + bc * 1.05, uBurst);
+                        vAlpha *= mix(1.0, smoothstep(0.0, 0.08, bc) * (1.0 - smoothstep(0.7, 1.0, bc) * 0.75), uBurst);
+                        vColor = mix(vColor, vec3(1.0, 0.88, 0.66), uBurst * bc * 0.45);
+                    }
                     p.xy *= mix(1.0, uScale, uCenterMix);
                     p.xy += uCenter * uCenterMix;
                     if (uGravity > 0.001) {
@@ -456,6 +509,7 @@ class StarSystem {
                         vColor = mix(vColor, vec3(1.0, 0.92, 0.78), cyc * uGravity * 0.8);
                         vAlpha = mix(1.0, smoothstep(0.0, 0.12, cyc) * (1.0 - smoothstep(0.92, 1.0, cyc)), uGravity);
                     }
+                    vAlpha *= 0.78 + 0.22 * sin(uTime * (1.5 + fract(aSeed) * 2.0) + aSeed * 7.0);
                     p.x += sin(uTime * 0.4 + aSeed) * 0.35;
                     p.y += cos(uTime * 0.35 + aSeed * 1.7) * 0.35;
                     vec4 mv = modelViewMatrix * vec4(p, 1.0);
@@ -498,6 +552,8 @@ class StarSystem {
         this.rotateTo = mode === 'ROCK' ? 1 : 0;
         this.gravityFrom = this.material.uniforms.uGravity.value;
         this.gravityTo = mode === 'IDLE' ? 1 : 0;
+        this.burstFrom = this.material.uniforms.uBurst.value;
+        this.burstTo = mode === 'OPEN' ? 1 : 0;
     }
 
     animate() {
@@ -512,6 +568,7 @@ class StarSystem {
             u.uCenterMix.value = (this.centerMixFrom || 0) + ((this.centerMixTo || 0) - (this.centerMixFrom || 0)) * e;
             u.uRotate.value = (this.rotateFrom || 0) + ((this.rotateTo || 0) - (this.rotateFrom || 0)) * e;
             u.uGravity.value = (this.gravityFrom != null ? this.gravityFrom : 1) + ((this.gravityTo != null ? this.gravityTo : 1) - (this.gravityFrom != null ? this.gravityFrom : 1)) * e;
+            u.uBurst.value = (this.burstFrom || 0) + ((this.burstTo || 0) - (this.burstFrom || 0)) * e;
         }
         // 中心平滑跟随手
         this.centerSmooth.x += (this.center.x - this.centerSmooth.x) * 0.12;
@@ -525,27 +582,27 @@ class StarSystem {
 function dist(a, b) { return Math.hypot(a.x - b.x, a.y - b.y); }
 function fingerExtended(lm, tip, pip) {
     // 指尖离手腕明显比指节远 = 伸直
-    return dist(lm[tip], lm[0]) > dist(lm[pip], lm[0]) * 1.12;
+    return dist(lm[tip], lm[0]) > dist(lm[pip], lm[0]) * 1.03;
 }
 function fingerFolded(lm, tip, pip) {
-    return dist(lm[tip], lm[0]) < dist(lm[pip], lm[0]) * 1.05;
+    return dist(lm[tip], lm[0]) < dist(lm[pip], lm[0]) * 1.14;
 }
 function detectGestures(handsLm) {
     const h = handsLm[0];
-    const thumbOut = dist(h[4], h[17]) > dist(h[3], h[17]) * 1.08;
+    const thumbOut = dist(h[4], h[17]) > dist(h[3], h[17]) * 1.0;
     const indexUp = fingerExtended(h, 8, 6);
     const middleUp = fingerExtended(h, 12, 10);
     const ringUp = fingerExtended(h, 16, 14);
     const pinkyUp = fingerExtended(h, 20, 18);
     const middleDown = fingerFolded(h, 12, 10);
     const ringDown = fingerFolded(h, 16, 14);
-    const isRock = indexUp && pinkyUp && middleDown && ringDown && thumbOut;
-    const isOpen = indexUp && middleUp && ringUp && pinkyUp;
+    const isRock = indexUp && pinkyUp && (middleDown || ringDown) && (thumbOut || middleDown && ringDown);
+    const isOpen = [indexUp, middleUp, ringUp, pinkyUp].filter(Boolean).length >= 3 && !isRock;
     let isHeart = false, heartCenter = null;
     if (handsLm.length === 2) {
         const a = handsLm[0], b = handsLm[1];
-        const indexNear = dist(a[8], b[8]) < 0.20;
-        const thumbNear = dist(a[4], b[4]) < 0.24;
+        const indexNear = dist(a[8], b[8]) < 0.30;
+        const thumbNear = dist(a[4], b[4]) < 0.36;
         isHeart = indexNear && thumbNear;
         heartCenter = {
             x: ((a[9].x + b[9].x) / 2 - 0.5) * -75,
@@ -566,8 +623,8 @@ const App = {
     handsReady: false,
     steps: [
         { id: 'HEART', desc: '请伸出两只手拼成爱心', txt1: '星河滚烫', txt2: '你是人间理想' },
-        { id: 'ROCK', desc: '真聪明！现在试试 🤟 手势', txt1: '山野千里', txt2: '你是我藏在星星里的浪漫' },
-        { id: 'OPEN', desc: '最后一步，向我张开手掌', txt1: '遇见你', txt2: '万物皆落，唯你璀璨' }
+        { id: 'ROCK', desc: '比个 🤟，为你旋出一片星系', txt1: '山野千里', txt2: '你是我藏在星星里的浪漫' },
+        { id: 'OPEN', desc: '最后一步，张开手掌放一场星爆', txt1: '遇见你', txt2: '万物皆落，唯你璀璨' }
     ],
 
     async init() {
@@ -614,8 +671,8 @@ const App = {
         this.hands.setOptions({
             maxNumHands: 2,
             modelComplexity: 0,
-            minDetectionConfidence: 0.5,
-            minTrackingConfidence: 0.5
+            minDetectionConfidence: 0.3,
+            minTrackingConfidence: 0.3
         });
         this.hands.onResults(res => this.handleResults(res));
         // 看信的时候就后台把模型下好，点按钮秒开
@@ -716,7 +773,7 @@ const App = {
         const proc = async (now) => {
             requestAnimationFrame(proc);
             if (document.hidden || busy) return;
-            if (now - lastAt < 33) return; // 识别限帧约 30 次/秒，省电又够灵敏
+            if (now - lastAt < 16) return; // 识别尽量跟满帧率，响应更快
             if (video.readyState < 2) return;
             busy = true; lastAt = now;
             try { await this.hands.send({ image: video }); } catch (e) {}
@@ -731,13 +788,26 @@ const App = {
         this.lastResultAt = now;
         const lms = res.multiHandLandmarks;
         if (!lms || lms.length === 0) {
+            // 手短暂丢帧先别散，450ms 内回来接着算
+            if (now - (this.lastGestureAt || 0) < 450) return;
+            this.gestureState = {};
             this.engine.setMode('IDLE');
             this.updateMainUI(false);
             this.decayHold(dt);
             return;
         }
         const g = detectGestures(lms);
-        const gestureOf = { HEART: g.isHeart, ROCK: g.isRock, OPEN: g.isOpen };
+        // 防抖：连续 2 帧确认才触发；触发后 450ms 宽限，识别抖一下不掉
+        const raw = { HEART: g.isHeart, ROCK: g.isRock, OPEN: g.isOpen };
+        this.gestureState = this.gestureState || {};
+        const gestureOf = {};
+        for (const id of ['HEART', 'ROCK', 'OPEN']) {
+            const st = this.gestureState[id] || (this.gestureState[id] = { count: 0, active: false, lastSeen: 0 });
+            if (raw[id]) { st.count++; st.lastSeen = now; if (st.count >= 2) st.active = true; }
+            else { st.count = 0; if (now - st.lastSeen > 450) st.active = false; }
+            gestureOf[id] = st.active;
+            if (st.active) this.lastGestureAt = now;
+        }
         const centerFor = id => (id === 'HEART' && g.heartCenter) ? g.heartCenter : g.center;
 
         if (this.freeMode) {
@@ -760,7 +830,7 @@ const App = {
             // 手势保持住才计时，看清告白字再进下一步
             this.holdMs += dt;
             this.updateHoldBar();
-            if (this.holdMs >= 2500) {
+            if (this.holdMs >= 2000) {
                 this.holdMs = 0;
                 this.updateHoldBar();
                 this.nextStep();
@@ -783,7 +853,7 @@ const App = {
         const wrap = document.getElementById('hold-bar-wrap');
         const bar = document.getElementById('hold-bar');
         wrap.style.opacity = this.holdMs > 0 ? 1 : 0;
-        bar.style.width = Math.min(100, this.holdMs / 2500 * 100) + '%';
+        bar.style.width = Math.min(100, this.holdMs / 2000 * 100) + '%';
     },
 
     nextStep() {
