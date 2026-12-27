@@ -176,19 +176,32 @@ vec3 starLayer(vec2 q, float scale, float density, float t, float bright){
     tint = mix(tint, vec3(1.0), 0.45);
     return tint * (core + glow) * tw * bright * mix(0.35, 1.0, hash(id + 1.9));
 }
-// 尘埃/小行星：大而虚的颗粒，景深飘浮
+// 宇宙碎石/小行星：不规则岩体，景深乱飘带受光面
 vec3 dustLayer(vec2 q, float scale, float t, float bright){
-    vec2 g = q * scale + vec2(t * 0.006, t * 0.0025) * scale;
+    vec2 drift = vec2(t * 0.008, t * 0.003) * scale;
+    vec2 g = q * scale + drift;
     vec2 id = floor(g);
     vec2 f = fract(g) - 0.5;
     float h = hash(id + 21.0);
-    if (h > 0.42) return vec3(0.0);
+    if (h > 0.55) return vec3(0.0);
     vec2 off = vec2(hash(id + 4.4), hash(id + 8.8)) - 0.5;
-    float d = length(f - off * 0.6);
-    float sz = mix(0.05, 0.20, hash(id + 6.6));
-    float body = smoothstep(sz, sz * 0.55, d);
-    float lit = smoothstep(sz, 0.0, length(f - off * 0.6 - vec2(sz * 0.45, sz * 0.35)));
-    vec3 rock = mix(vec3(0.05, 0.06, 0.09), vec3(0.42, 0.46, 0.54), lit * 0.9);
+    vec2 rp = f - off * 0.6;
+    // 每块碎石缓慢自转
+    float ang = t * (0.05 + h * 0.12) * sign(h - 0.27) + h * 40.0;
+    float ca = cos(ang), sa = sin(ang);
+    vec2 rr = mat2(ca, -sa, sa, ca) * rp;
+    float sz = mix(0.04, 0.22, pow(hash(id + 6.6), 1.6));
+    // 噪声扭曲轮廓，不规则形状
+    float wob = 0.72 + 0.5 * noise(rr * 14.0 + id * 3.1);
+    float d = length(rr * vec2(1.0, 0.78 + h * 0.4)) / wob;
+    float body = smoothstep(sz, sz * 0.72, d);
+    if (body <= 0.001) return vec3(0.0);
+    // 表面凹凸 + 朝恒星方向受光（右上）
+    float bump = fbm(rr * 26.0 + id * 7.7);
+    float lit = clamp(0.5 + (rp.x * 0.8 + rp.y * 0.6) / max(sz, 0.001) * 0.55, 0.0, 1.0);
+    lit *= 0.55 + 0.65 * bump;
+    vec3 rock = mix(vec3(0.03, 0.035, 0.055), vec3(0.48, 0.50, 0.56), lit);
+    rock = mix(rock, vec3(0.36, 0.30, 0.24), smoothstep(0.55, 0.85, bump) * 0.45);
     return rock * body * bright;
 }
 void main(){
@@ -223,40 +236,75 @@ void main(){
     stars += starLayer(q * 3.1 + vec2(t * 0.004, 0.0) + 27.7, 34.0, 0.30, t, 1.15);
     col += stars * (1.0 - planetMask);
 
-    // 星球本体：噪声地表 + 陨石坑感 + 明暗交界 + 大气边缘光
-    if (pd < pr * 1.25) {
+    // 地球本体：海洋大陆云层冰盖，缓慢自转，夜面城市灯光
+    if (pd < pr * 1.3) {
         vec2 sp = prel / pr;
         float z = sqrt(max(0.0, 1.0 - dot(sp, sp)));
         vec3 n = vec3(sp, z);
-        vec3 lightDir = normalize(vec3(normalize(sun - pc), 0.45));
-        float diff = clamp(dot(n, lightDir), 0.0, 1.0);
-        float term = smoothstep(-0.12, 0.38, dot(n, lightDir));
-        vec2 surf = sp * 3.4 + vec2(t * 0.006, 0.0);
-        float terrain = fbm(surf * 2.2);
-        float ridged = 1.0 - abs(2.0 * fbm(surf * 4.6 + 8.3) - 1.0);
-        float craters = smoothstep(0.72, 0.95, fbm(surf * 9.0 + 3.1)) * 0.5
-                      + smoothstep(0.78, 0.98, noise(surf * 22.0)) * 0.35;
-        float hgt = terrain * 0.65 + ridged * 0.35 - craters * 0.45;
-        vec3 albedo = mix(vec3(0.045, 0.065, 0.11), vec3(0.30, 0.36, 0.46), clamp(hgt, 0.0, 1.0));
-        albedo = mix(albedo, vec3(0.16, 0.15, 0.18), smoothstep(0.55, 0.85, terrain) * 0.5);
-        vec3 planetCol = albedo * (0.06 + diff * 1.25) * (0.25 + 0.75 * term);
-        // 夜面微光（星光/地照），不死黑
-        planetCol += vec3(0.015, 0.02, 0.04) * (1.0 - term);
-        // 大气辉光：边缘一圈，朝光面更亮
+        vec3 lightDir = normalize(vec3(normalize(sun - pc), 0.5));
+        float ndl = dot(n, lightDir);
+        float diff = clamp(ndl, 0.0, 1.0);
+        float term = smoothstep(-0.14, 0.34, ndl);
+        // 球面经纬度，经度随时间移动 = 自转
+        float lon = atan(sp.x, z) + t * 0.018;
+        float lat = asin(clamp(sp.y, -1.0, 1.0));
+        vec2 geo = vec2(lon * 1.6, lat * 2.6);
+        // 大陆：域扭曲 fbm，海岸线自然
+        vec2 warp = vec2(fbm(geo * 1.4 + 3.7), fbm(geo * 1.4 + 9.2));
+        float cont = fbm(geo * 1.55 + warp * 1.5);
+        float landM = smoothstep(0.50, 0.545, cont);
+        float elev = smoothstep(0.545, 0.78, cont);
+        float detail = fbm(geo * 6.0 + warp * 2.0);
+        // 海洋：深蓝到浅海，浅滩在海岸边
+        vec3 ocean = mix(vec3(0.008, 0.05, 0.16), vec3(0.02, 0.20, 0.42), smoothstep(0.30, 0.50, cont));
+        ocean = mix(ocean, vec3(0.10, 0.42, 0.55), smoothstep(0.465, 0.50, cont) * 0.8);
+        // 陆地：低纬绿、中纬棕黄、高处雪山，按纬度分带
+        float latAbs = abs(sp.y);
+        vec3 landCol = mix(vec3(0.05, 0.28, 0.10), vec3(0.42, 0.34, 0.16), smoothstep(0.18, 0.55, latAbs));
+        landCol = mix(landCol, vec3(0.30, 0.24, 0.18), smoothstep(0.5, 0.85, detail) * 0.55);
+        landCol = mix(landCol, vec3(0.85, 0.88, 0.92), smoothstep(0.72, 0.92, elev + detail * 0.25));
+        vec3 albedo = mix(ocean, landCol, landM);
+        // 极地冰盖
+        float ice = smoothstep(0.80, 0.90, latAbs + (detail - 0.5) * 0.10);
+        albedo = mix(albedo, vec3(0.90, 0.94, 0.98), ice);
+        vec3 planetCol = albedo * (0.05 + diff * 1.35) * (0.22 + 0.78 * term);
+        // 海面太阳反光（镜面高光，震撼感来源）
+        vec3 viewDir = vec3(0.0, 0.0, 1.0);
+        vec3 halfV = normalize(lightDir + viewDir);
+        float spec = pow(clamp(dot(n, halfV), 0.0, 1.0), 90.0) * (1.0 - landM) * (1.0 - ice);
+        planetCol += vec3(0.85, 0.92, 1.0) * spec * 1.4 * term;
+        // 云层：比地面转得快一点，流动旋涡感
+        vec2 cgeo = vec2(lon * 1.6 + t * 0.010, lat * 2.6);
+        vec2 cwarp = vec2(fbm(cgeo * 2.2 + t * 0.008), fbm(cgeo * 2.2 + 5.5 - t * 0.006));
+        float cloudN = fbm(cgeo * 2.6 + cwarp * 2.2);
+        float cloudM = smoothstep(0.48, 0.72, cloudN);
+        float cloudShade = 0.75 + 0.45 * fbm(cgeo * 7.0 + cwarp * 3.0);
+        vec3 cloudCol = vec3(0.96, 0.98, 1.0) * cloudShade * (0.05 + diff * 1.25) * (0.22 + 0.78 * term);
+        planetCol = mix(planetCol, cloudCol, cloudM * 0.82);
+        // 夜面：城市灯光点点（只在陆地、无云处）
+        float city = smoothstep(0.86, 0.97, noise(geo * 34.0)) * landM * (1.0 - cloudM * 0.7);
+        city += smoothstep(0.90, 0.99, noise(geo * 55.0 + 7.0)) * landM * 0.7;
+        planetCol += vec3(1.0, 0.72, 0.38) * city * (1.0 - term) * 1.6;
+        planetCol += vec3(0.012, 0.025, 0.06) * (1.0 - term);
+        // 大气层：蓝色辉光边缘，晨昏线带暖色
         float fres = pow(1.0 - z, 3.0);
-        float litSide = 0.35 + 0.65 * clamp(dot(normalize(vec3(sp, 0.0) + 0.0001), lightDir), 0.0, 1.0);
-        planetCol += vec3(0.35, 0.55, 0.95) * fres * litSide * 0.85;
-        planetCol += vec3(0.65, 0.78, 1.0) * pow(1.0 - z, 9.0) * litSide * 1.1;
+        float litSide = 0.30 + 0.70 * clamp(dot(normalize(vec3(sp, 0.0) + 0.0001), lightDir), 0.0, 1.0);
+        planetCol += vec3(0.22, 0.48, 1.0) * fres * litSide * 1.05;
+        planetCol += vec3(0.70, 0.85, 1.0) * pow(1.0 - z, 10.0) * litSide * 1.5;
+        float dusk = exp(-abs(ndl) * 5.5) * pow(1.0 - z, 2.0);
+        planetCol += vec3(0.95, 0.45, 0.20) * dusk * 0.55;
         col = mix(col, planetCol, planetMask);
         // 球外大气晕
-        float halo = exp(-max(pd - pr, 0.0) * 26.0) * step(pr, pd);
+        float halo = exp(-max(pd - pr, 0.0) * 22.0) * step(pr, pd);
         float haloLit = 0.3 + 0.7 * clamp(dot(normalize(prel + 0.0001), normalize(sun - pc)), 0.0, 1.0);
-        col += vec3(0.30, 0.48, 0.90) * halo * haloLit * 0.5;
+        col += vec3(0.25, 0.50, 0.98) * halo * haloLit * 0.65;
     }
 
-    // 小行星尘埃景深（前景，星球前也有）
-    col += dustLayer(q, 7.0, t, 0.75);
-    col += dustLayer(q * 1.9 + 31.0, 9.0, t * 1.6, 0.5);
+    // 宇宙碎石多层景深乱飘（远小近大，前景大块虚影）
+    col += dustLayer(q, 5.0, t, 0.55);
+    col += dustLayer(q * 1.6 + 31.0, 8.0, t * 1.5, 0.7);
+    col += dustLayer(q * 2.7 + 57.0, 11.0, t * 2.2, 0.45);
+    col += dustLayer(q * 0.75 + 83.0, 3.2, t * 0.7, 0.9);
 
     // 恒星：耀眼核心 + 光晕 + 十字星芒 + 水平光带
     vec2 sd = q - sun;
