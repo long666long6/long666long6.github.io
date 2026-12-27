@@ -14,7 +14,7 @@
     <style>
         :root { --p: #ff4d7d; --a: #ffcf33; --bg: #160a2a; }
         * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-        body, html { margin: 0; padding: 0; width: 100%; height: 100%; background: radial-gradient(120% 90% at 80% 0%, #2b1450 0%, #1b0f33 45%, #0d0620 100%); overflow: hidden; font-family: -apple-system, "PingFang SC", sans-serif; }
+        body, html { margin: 0; padding: 0; width: 100%; height: 100%; background: #05070f; overflow: hidden; font-family: -apple-system, "PingFang SC", sans-serif; }
 
         /* 1. 加载与信笺层：信纸感，克制素色 */
         #init-layer {
@@ -88,41 +88,7 @@
         /* 摄像头小窗：保持小尺寸，不挡画面 */
         #input_video { position: fixed; top: calc(10px + env(safe-area-inset-top)); right: 10px; width: 50px; height: 70px; border-radius: 8px; opacity: 0.35; transform: scaleX(-1); object-fit: cover; z-index: 100; pointer-events: none; }
 
-        /* 深空背景：星云雾气 + 远景星点，不再纯黑 */
-        #nebula { position: fixed; inset: -10%; z-index: 0; pointer-events: none;
-            background:
-              radial-gradient(45% 32% at 78% 18%, rgba(255,77,125,0.28), transparent 70%),
-              radial-gradient(55% 40% at 15% 30%, rgba(124,58,237,0.32), transparent 70%),
-              radial-gradient(50% 38% at 85% 78%, rgba(37,99,235,0.26), transparent 70%),
-              radial-gradient(40% 30% at 30% 85%, rgba(236,72,153,0.18), transparent 70%);
-            filter: blur(6px); animation: nebula-drift 26s ease-in-out infinite alternate; }
-        @keyframes nebula-drift { from { transform: translate3d(-1.5%, -1%, 0) scale(1); } to { transform: translate3d(1.5%, 1.5%, 0) scale(1.06); } }
-        #far-stars { position: fixed; inset: 0; z-index: 0; pointer-events: none; opacity: .8;
-            background-image:
-              radial-gradient(1px 1px at 12% 22%, #fff, transparent),
-              radial-gradient(1.5px 1.5px at 32% 68%, #ffe4ec, transparent),
-              radial-gradient(1px 1px at 54% 14%, #dbeafe, transparent),
-              radial-gradient(1px 1px at 71% 42%, #fff, transparent),
-              radial-gradient(1.5px 1.5px at 88% 26%, #fef3c7, transparent),
-              radial-gradient(1px 1px at 24% 88%, #fff, transparent),
-              radial-gradient(1px 1px at 63% 82%, #ffe4ec, transparent),
-              radial-gradient(1px 1px at 44% 36%, #fff, transparent),
-              radial-gradient(1.5px 1.5px at 8% 54%, #dbeafe, transparent),
-              radial-gradient(1px 1px at 94% 64%, #fff, transparent);
-            background-size: 340px 340px; }
-        /* 星球：左下角升起，带大气光晕和光环 */
-        #planet { position: fixed; z-index: 1; pointer-events: none;
-            width: 72vmin; height: 72vmin; left: -30vmin; bottom: -34vmin; border-radius: 50%;
-            background:
-              radial-gradient(circle at 68% 30%, rgba(255,214,232,.95) 0%, rgba(244,114,182,.85) 26%, rgba(168,85,247,.75) 52%, rgba(76,29,149,.9) 78%, rgba(30,10,60,1) 100%);
-            box-shadow: 0 0 60px 18px rgba(217,70,239,.35), 0 0 140px 50px rgba(124,58,237,.25), inset -30px -24px 70px rgba(10,0,30,.75), inset 14px 12px 44px rgba(255,255,255,.28);
-            animation: planet-float 9s ease-in-out infinite alternate; }
-        #planet::after { content: ''; position: absolute; left: 50%; top: 50%; width: 150%; height: 34%;
-            transform: translate(-50%,-50%) rotate(-16deg); border-radius: 50%;
-            border: 3px solid rgba(255,207,231,.35);
-            box-shadow: 0 0 24px rgba(244,114,182,.35), inset 0 0 24px rgba(244,114,182,.25); }
-        @keyframes planet-float { from { transform: translateY(0); } to { transform: translateY(-10px); } }
-        @media (prefers-reduced-motion: reduce) { #nebula, #planet { animation: none; } }
+        #bg { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 0; pointer-events: none; }
         canvas { display: block; width: 100vw; height: 100vh; position: fixed; inset: 0; z-index: 2; }
     </style>
 </head>
@@ -157,10 +123,192 @@
     <div class="sub-text" id="t2">万物不及你温柔</div>
 </div>
 
-<div id="nebula"></div><div id="far-stars"></div><div id="planet"></div>
+<canvas id="bg"></canvas>
 <canvas id="stage"></canvas>
 
 <script>
+// ---------- 浩瀚星空背景：全屏 fragment shader 程序化渲染（无外部图片）----------
+(function initBg() {
+    const canvas = document.getElementById('bg');
+    const gl = canvas.getContext('webgl', { alpha: false, antialias: false, depth: false, stencil: false, powerPreference: 'low-power' });
+    if (!gl) { canvas.style.background = 'radial-gradient(120% 90% at 75% 15%, #16233f 0%, #05070f 60%)'; return; }
+    const vs = 'attribute vec2 p; void main(){ gl_Position = vec4(p, 0.0, 1.0); }';
+    const fs = `
+precision highp float;
+uniform vec2 uRes;
+uniform float uTime;
+float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float noise(vec2 p){
+    vec2 i = floor(p), f = fract(p);
+    f = f * f * (3.0 - 2.0 * f);
+    return mix(mix(hash(i), hash(i + vec2(1,0)), f.x),
+               mix(hash(i + vec2(0,1)), hash(i + vec2(1,1)), f.x), f.y);
+}
+float fbm(vec2 p){
+    float v = 0.0, a = 0.55;
+    for (int i = 0; i < 5; i++) { v += a * noise(p); p = p * 2.03 + vec2(17.3, 9.1); a *= 0.55; }
+    return v;
+}
+// 一层繁星：格子哈希星点，大小/颜色/闪烁各异
+vec3 starLayer(vec2 q, float scale, float density, float t, float bright){
+    vec2 g = q * scale;
+    vec2 id = floor(g);
+    vec2 f = fract(g) - 0.5;
+    float h = hash(id);
+    if (h > density) return vec3(0.0);
+    vec2 off = vec2(hash(id + 7.1), hash(id + 3.7)) - 0.5;
+    float d = length(f - off * 0.7);
+    float sz = mix(0.015, 0.075, pow(hash(id + 5.3), 3.0));
+    float tw = 0.75 + 0.25 * sin(t * (1.0 + h * 2.0) + h * 40.0);
+    float core = smoothstep(sz, 0.0, d);
+    float glow = exp(-d * d / (sz * sz * 6.0)) * 0.35;
+    vec3 tint = mix(vec3(0.75, 0.85, 1.0), vec3(1.0, 0.88, 0.72), step(0.72, hash(id + 9.2)));
+    tint = mix(tint, vec3(1.0), 0.45);
+    return tint * (core + glow) * tw * bright * mix(0.35, 1.0, hash(id + 1.9));
+}
+// 尘埃/小行星：大而虚的颗粒，景深飘浮
+vec3 dustLayer(vec2 q, float scale, float t, float bright){
+    vec2 g = q * scale + vec2(t * 0.006, t * 0.0025) * scale;
+    vec2 id = floor(g);
+    vec2 f = fract(g) - 0.5;
+    float h = hash(id + 21.0);
+    if (h > 0.42) return vec3(0.0);
+    vec2 off = vec2(hash(id + 4.4), hash(id + 8.8)) - 0.5;
+    float d = length(f - off * 0.6);
+    float sz = mix(0.05, 0.20, hash(id + 6.6));
+    float body = smoothstep(sz, sz * 0.55, d);
+    float lit = smoothstep(sz, 0.0, length(f - off * 0.6 - vec2(sz * 0.45, sz * 0.35)));
+    vec3 rock = mix(vec3(0.05, 0.06, 0.09), vec3(0.42, 0.46, 0.54), lit * 0.9);
+    return rock * body * bright;
+}
+void main(){
+    vec2 uv = gl_FragCoord.xy / uRes;
+    float aspect = uRes.x / uRes.y;
+    vec2 q = vec2((uv.x - 0.5) * aspect, uv.y - 0.5);
+    float t = uTime;
+    float land = smoothstep(0.7, 1.4, aspect);
+
+    // 深空底色 + 星云（左下紫红，右上微蓝）
+    vec3 col = mix(vec3(0.012, 0.016, 0.035), vec3(0.03, 0.045, 0.09), uv.y);
+    float neb = fbm(q * 2.6 + vec2(t * 0.004, 0.0));
+    float neb2 = fbm(q * 5.0 - vec2(0.0, t * 0.003) + 4.7);
+    float purpleMask = smoothstep(0.75, -0.25, length(q - vec2(-0.45 * aspect, -0.55)));
+    col += vec3(0.30, 0.05, 0.28) * pow(neb, 2.4) * purpleMask * 0.85;
+    col += vec3(0.05, 0.10, 0.26) * pow(neb2, 2.6) * smoothstep(0.2, 0.9, uv.x + uv.y * 0.4) * 0.7;
+    col += vec3(0.10, 0.06, 0.20) * pow(neb * neb2, 1.6) * 0.55;
+
+    // 恒星位置（与粒子引力目标一致）
+    vec2 sun = mix(vec2(0.16, 0.34), vec2(0.52, 0.28), land);
+    // 大星球：左侧占大半屏
+    vec2 pc = mix(vec2(-0.30, 0.05), vec2(-0.60, 0.01), land);
+    float pr = mix(0.40, 0.60, land);
+    vec2 prel = q - pc;
+    float pd = length(prel);
+    float planetMask = smoothstep(pr, pr - 0.004, pd);
+
+    // 繁星三层（视差慢漂），星球背后被遮住
+    vec3 stars = vec3(0.0);
+    stars += starLayer(q + vec2(t * 0.0012, 0.0), 26.0, 0.55, t, 0.55);
+    stars += starLayer(q * 1.7 + vec2(t * 0.0022, t * 0.0006) + 13.1, 30.0, 0.42, t, 0.85);
+    stars += starLayer(q * 3.1 + vec2(t * 0.004, 0.0) + 27.7, 34.0, 0.30, t, 1.15);
+    col += stars * (1.0 - planetMask);
+
+    // 星球本体：噪声地表 + 陨石坑感 + 明暗交界 + 大气边缘光
+    if (pd < pr * 1.25) {
+        vec2 sp = prel / pr;
+        float z = sqrt(max(0.0, 1.0 - dot(sp, sp)));
+        vec3 n = vec3(sp, z);
+        vec3 lightDir = normalize(vec3(normalize(sun - pc), 0.45));
+        float diff = clamp(dot(n, lightDir), 0.0, 1.0);
+        float term = smoothstep(-0.12, 0.38, dot(n, lightDir));
+        vec2 surf = sp * 3.4 + vec2(t * 0.006, 0.0);
+        float terrain = fbm(surf * 2.2);
+        float ridged = 1.0 - abs(2.0 * fbm(surf * 4.6 + 8.3) - 1.0);
+        float craters = smoothstep(0.72, 0.95, fbm(surf * 9.0 + 3.1)) * 0.5
+                      + smoothstep(0.78, 0.98, noise(surf * 22.0)) * 0.35;
+        float hgt = terrain * 0.65 + ridged * 0.35 - craters * 0.45;
+        vec3 albedo = mix(vec3(0.045, 0.065, 0.11), vec3(0.30, 0.36, 0.46), clamp(hgt, 0.0, 1.0));
+        albedo = mix(albedo, vec3(0.16, 0.15, 0.18), smoothstep(0.55, 0.85, terrain) * 0.5);
+        vec3 planetCol = albedo * (0.06 + diff * 1.25) * (0.25 + 0.75 * term);
+        // 夜面微光（星光/地照），不死黑
+        planetCol += vec3(0.015, 0.02, 0.04) * (1.0 - term);
+        // 大气辉光：边缘一圈，朝光面更亮
+        float fres = pow(1.0 - z, 3.0);
+        float litSide = 0.35 + 0.65 * clamp(dot(normalize(vec3(sp, 0.0) + 0.0001), lightDir), 0.0, 1.0);
+        planetCol += vec3(0.35, 0.55, 0.95) * fres * litSide * 0.85;
+        planetCol += vec3(0.65, 0.78, 1.0) * pow(1.0 - z, 9.0) * litSide * 1.1;
+        col = mix(col, planetCol, planetMask);
+        // 球外大气晕
+        float halo = exp(-max(pd - pr, 0.0) * 26.0) * step(pr, pd);
+        float haloLit = 0.3 + 0.7 * clamp(dot(normalize(prel + 0.0001), normalize(sun - pc)), 0.0, 1.0);
+        col += vec3(0.30, 0.48, 0.90) * halo * haloLit * 0.5;
+    }
+
+    // 小行星尘埃景深（前景，星球前也有）
+    col += dustLayer(q, 7.0, t, 0.75);
+    col += dustLayer(q * 1.9 + 31.0, 9.0, t * 1.6, 0.5);
+
+    // 恒星：耀眼核心 + 光晕 + 十字星芒 + 水平光带
+    vec2 sd = q - sun;
+    float sdist = length(sd);
+    float core = smoothstep(0.045, 0.012, sdist);
+    float glow = exp(-sdist * 7.0) * 0.75 + exp(-sdist * 22.0) * 0.9;
+    float streakH = exp(-abs(sd.y) * 90.0) * exp(-abs(sd.x) * 2.6);
+    float streakV = exp(-abs(sd.x) * 110.0) * exp(-abs(sd.y) * 4.5);
+    float streakD = exp(-abs(sd.x - sd.y) * 130.0) * exp(-sdist * 5.0)
+                  + exp(-abs(sd.x + sd.y) * 130.0) * exp(-sdist * 5.0);
+    vec3 sunCol = vec3(0.82, 0.90, 1.0) * glow
+                + vec3(0.75, 0.85, 1.0) * (streakH * 0.85 + streakV * 0.4 + streakD * 0.22)
+                + vec3(1.0) * core * 1.6;
+    col += sunCol;
+    // 镜头光斑（沿恒星-中心轴的淡淡鬼影）
+    vec2 ghost = -sun * 0.55;
+    col += vec3(0.10, 0.16, 0.30) * exp(-length(q - ghost) * 9.0) * 0.35;
+    col += vec3(0.16, 0.08, 0.24) * exp(-length(q + sun * 0.25) * 13.0) * 0.30;
+
+    // 暗角 + 轻微色调
+    col *= 1.0 - 0.32 * pow(length(uv - 0.5) * 1.35, 2.2);
+    col = pow(col, vec3(0.92));
+    gl_FragColor = vec4(col, 1.0);
+}`;
+    function shader(type, src) {
+        const sh = gl.createShader(type);
+        gl.shaderSource(sh, src); gl.compileShader(sh);
+        return sh;
+    }
+    const prog = gl.createProgram();
+    gl.attachShader(prog, shader(gl.VERTEX_SHADER, vs));
+    gl.attachShader(prog, shader(gl.FRAGMENT_SHADER, fs));
+    gl.linkProgram(prog);
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return;
+    gl.useProgram(prog);
+    const buf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+    const loc = gl.getAttribLocation(prog, 'p');
+    gl.enableVertexAttribArray(loc);
+    gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+    const uRes = gl.getUniformLocation(prog, 'uRes');
+    const uTime = gl.getUniformLocation(prog, 'uTime');
+    function resize() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+        canvas.width = Math.round(window.innerWidth * dpr);
+        canvas.height = Math.round(window.innerHeight * dpr);
+        gl.viewport(0, 0, canvas.width, canvas.height);
+    }
+    resize();
+    window.addEventListener('resize', resize);
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    function frame() {
+        requestAnimationFrame(frame);
+        if (document.hidden) return;
+        gl.uniform2f(uRes, canvas.width, canvas.height);
+        gl.uniform1f(uTime, reduced ? 12.0 : performance.now() * 0.001);
+        gl.drawArrays(gl.TRIANGLES, 0, 3);
+    }
+    frame();
+})();
+
 // ---------- 带超时和备用源的脚本加载 ----------
 function loadScript(urls, timeoutMs) {
     return new Promise((resolve, reject) => {
@@ -192,7 +340,7 @@ const HANDS_BASES = [
 // --- 粒子引擎：位置计算全在 GPU 顶点着色器，JS 每帧只传几个 uniform ---
 class StarSystem {
     constructor() {
-        this.particleCount = window.innerWidth < 600 ? 14000 : 28000;
+        this.particleCount = window.innerWidth < 600 ? 9000 : 18000;
         this.scene = new THREE.Scene();
         this.camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
         this.camera.position.z = 55;
@@ -216,18 +364,17 @@ class StarSystem {
         this.camera.aspect = w / h;
         this.camera.updateProjectionMatrix();
         this.renderer.setSize(w, h);
-        this.shapeScale = Math.min(1, (w / h) / 0.85);
+        const visH0 = 2 * 55 * Math.tan(75 * Math.PI / 360);
+        this.shapeScale = Math.min(1.2, (visH0 * (w / h) * 0.42) / 20, (visH0 * 0.44) / 19);
         if (this.material) {
             this.material.uniforms.uScale.value = this.shapeScale;
-            const el = document.getElementById('planet');
-            if (el) {
-                const r = el.getBoundingClientRect();
-                const visH = 2 * 55 * Math.tan(75 * Math.PI / 360);
-                const visW = visH * (w / h);
-                this.material.uniforms.uPlanet.value.set(
-                    ((r.left + r.width / 2) / w - 0.5) * visW,
-                    (0.5 - (r.top + r.height / 2) / h) * visH);
-            }
+            // 引力汇聚目标 = 背景恒星位置（与背景 shader 同一公式）
+            const aspect = w / h;
+            const land = Math.min(1, Math.max(0, (aspect - 0.7) / 0.7));
+            const sunQ = { x: 0.16 + (0.52 - 0.16) * land, y: 0.34 + (0.28 - 0.34) * land };
+            const visH = 2 * 55 * Math.tan(75 * Math.PI / 360);
+            const visW = visH * aspect;
+            this.material.uniforms.uPlanet.value.set(sunQ.x / aspect * visW, sunQ.y * visH);
         }
     }
 
@@ -241,16 +388,16 @@ class StarSystem {
             const i3 = i * 3;
             const t = Math.random() * Math.PI * 2;
             const thick = 0.75 + Math.random() * 0.45;
-            this.offsets.HEART[i3] = 1.35 * thick * 16 * Math.pow(Math.sin(t), 3) * 0.62;
-            this.offsets.HEART[i3 + 1] = 1.35 * thick * (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) * 0.62;
+            this.offsets.HEART[i3] = 1.35 * thick * 16 * Math.pow(Math.sin(t), 3) * 0.92;
+            this.offsets.HEART[i3 + 1] = 1.35 * thick * (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) * 0.92 - 2.0;
             this.offsets.HEART[i3 + 2] = (Math.random() - 0.5) * 6;
             const a = (i / n) * Math.PI * 16 + (Math.random() - 0.5) * 0.35;
-            const r = 0.5 * a * (0.85 + Math.random() * 0.3);
+            const r = 0.38 * a * (0.85 + Math.random() * 0.3);
             this.offsets.ROCK[i3] = Math.cos(a) * r;
             this.offsets.ROCK[i3 + 1] = Math.sin(a) * r;
             this.offsets.ROCK[i3 + 2] = (Math.random() - 0.5) * 8;
             const ang = Math.random() * Math.PI * 2;
-            const rr = 34 + Math.random() * 26;
+            const rr = 21 + Math.random() * 11;
             this.offsets.OPEN[i3] = Math.cos(ang) * rr;
             this.offsets.OPEN[i3 + 1] = Math.sin(ang) * rr;
             this.offsets.OPEN[i3 + 2] = (Math.random() - 0.5) * 20;
@@ -259,7 +406,7 @@ class StarSystem {
             this.offsets.IDLE[i3 + 2] = (Math.random() - 0.5) * 50;
             seeds[i] = Math.random() * 100;
             const c = new THREE.Color();
-            c.setHSL(0.93 + Math.random() * 0.07, 0.8, 0.6);
+            c.setHSL(0.93 + Math.random() * 0.07, 0.85, 0.68);
             colors[i3] = c.r; colors[i3 + 1] = c.g; colors[i3 + 2] = c.b;
         }
         this.aFrom = new THREE.BufferAttribute(this.offsets.IDLE.slice(), 3);
@@ -312,15 +459,15 @@ class StarSystem {
                     p.x += sin(uTime * 0.4 + aSeed) * 0.35;
                     p.y += cos(uTime * 0.35 + aSeed * 1.7) * 0.35;
                     vec4 mv = modelViewMatrix * vec4(p, 1.0);
-                    gl_PointSize = (52.0 * uPixelRatio) / -mv.z;
+                    gl_PointSize = (215.0 * uPixelRatio) / -mv.z;
                     gl_Position = projectionMatrix * mv;
                 }`,
             fragmentShader: `
                 varying vec3 vColor; varying float vAlpha;
                 void main() {
                     float d = length(gl_PointCoord - 0.5);
-                    float alpha = smoothstep(0.5, 0.0, d) * 0.85 * vAlpha;
-                    gl_FragColor = vec4(vColor, alpha);
+                    float alpha = (smoothstep(0.5, 0.05, d) * 0.75 + smoothstep(0.22, 0.0, d) * 0.65) * vAlpha;
+                    gl_FragColor = vec4(vColor * 1.45, alpha);
                 }`
         });
         this.points = new THREE.Points(geo, this.material);
@@ -418,8 +565,8 @@ const App = {
     launching: false,
     handsReady: false,
     steps: [
-        { id: 'HEART', desc: '请伸出两只手拼成爱心', txt1: '刘字凡，我爱你', txt2: '这是我为你编织的星河' },
-        { id: 'ROCK', desc: '真聪明！现在试试 🤟 手势', txt1: '你是我的唯一', txt2: 'I Love You Forever' },
+        { id: 'HEART', desc: '请伸出两只手拼成爱心', txt1: '星河滚烫', txt2: '你是人间理想' },
+        { id: 'ROCK', desc: '真聪明！现在试试 🤟 手势', txt1: '山野千里', txt2: '你是我藏在星星里的浪漫' },
         { id: 'OPEN', desc: '最后一步，向我张开手掌', txt1: '遇见你', txt2: '万物皆落，唯你璀璨' }
     ],
 
@@ -546,7 +693,7 @@ const App = {
             const video = document.getElementById('input_video');
             video.srcObject = stream;
             await video.play().catch(() => {});
-            document.getElementById('theme-color').setAttribute('content', '#1b0f33');
+            document.getElementById('theme-color').setAttribute('content', '#0a0f1e');
             document.getElementById('init-layer').style.opacity = 0;
             setTimeout(() => {
                 document.getElementById('init-layer').style.display = 'none';
