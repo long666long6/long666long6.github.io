@@ -2,17 +2,25 @@
 <html lang="zh-CN">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>致刘字凡：星河自由响应版</title>
+    <meta name="description" content="致刘字凡：这是我为你编织的星河">
+    <meta property="og:title" content="致刘字凡：星河自由响应版">
+    <meta property="og:description" content="这是我为你编织的星河，打开看看">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://long666long6.github.io/">
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%E2%9D%A4%EF%B8%8F%3C/text%3E%3C/svg%3E">
     <style>
         :root { --p: #ff4d7d; --a: #ffcf33; --bg: #0d0208; }
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
         body, html { margin: 0; padding: 0; width: 100%; height: 100%; background: var(--bg); overflow: hidden; font-family: -apple-system, "PingFang SC", sans-serif; }
 
         /* 1. 加载与信笺层 */
         #init-layer {
             position: fixed; inset: 0; background: radial-gradient(circle at center, #2a0a15 0%, #000 100%);
             z-index: 3000; display: flex; flex-direction: column; justify-content: center; align-items: center;
-            padding: 30px; transition: opacity 1.5s ease;
+            padding: calc(30px + env(safe-area-inset-top)) 30px calc(30px + env(safe-area-inset-bottom));
+            transition: opacity 1.5s ease; overflow-y: auto; overscroll-behavior: contain;
         }
         .letter-box {
             width: 90%; max-width: 400px; background: rgba(255, 255, 255, 0.03);
@@ -26,35 +34,57 @@
         }
         .progress-container { width: 100%; height: 2px; background: rgba(255,255,255,0.1); margin-top: 20px; border-radius: 2px; overflow: hidden; }
         #progress-bar { width: 0%; height: 100%; background: linear-gradient(90deg, transparent, var(--p)); box-shadow: 0 0 10px var(--p); transition: width 0.4s; }
-        .loading-hint { color: var(--p); font-size: 10px; letter-spacing: 3px; margin-top: 10px; font-family: monospace; }
+        .loading-hint { color: var(--p); font-size: 11px; letter-spacing: 3px; margin-top: 10px; }
         #start-btn {
             margin-top: 25px; padding: 12px 0; width: 100%; border: 1px solid var(--p);
             color: #fff; background: transparent; border-radius: 50px;
             font-size: 0.9rem; opacity: 0; pointer-events: none; transition: 0.5s; letter-spacing: 5px;
         }
         #start-btn.active { opacity: 1; pointer-events: auto; cursor: pointer; }
+        #start-btn:disabled { opacity: 0.45; pointer-events: none; }
+        #start-btn:active:not(:disabled), #notice button:active { transform: scale(0.96); }
+        #start-btn, #notice button { transition: opacity 0.5s, transform 150ms; }
+        @media (hover: hover) { #start-btn.active:hover, #notice button:hover { background: rgba(255, 77, 125, 0.15); } }
+        @media (prefers-reduced-motion: reduce) { * { transition-duration: 0.01ms !important; } }
+        #notice {
+            display: none; margin-top: 18px; padding: 12px 14px; border-radius: 14px;
+            background: rgba(255, 77, 125, 0.12); border: 1px solid rgba(255, 77, 125, 0.35);
+            color: #ffdce5; font-size: 0.85rem; line-height: 1.7; letter-spacing: 1px;
+        }
+        #notice button {
+            margin-top: 10px; padding: 8px 22px; border: 1px solid var(--p); border-radius: 50px;
+            background: transparent; color: #fff; letter-spacing: 3px; cursor: pointer;
+        }
 
         /* 2. 纯净引导 HUD */
         #tutorial-hud {
-            position: absolute; top: 8%; width: 100%; text-align: center;
-            z-index: 100; pointer-events: none; opacity: 0; transition: opacity 1s;
+            position: absolute; top: calc(8% + env(safe-area-inset-top)); width: 100%; text-align: center;
+            z-index: 100; pointer-events: none; opacity: 0; transition: opacity 1s; padding: 0 16px;
         }
         .step-info { color: var(--a); font-size: 10px; letter-spacing: 3px; }
         .step-desc { color: #fff; font-size: 1.3rem; font-weight: bold; margin-top: 8px; text-shadow: 0 0 15px var(--p); }
+        #hold-bar-wrap { width: 120px; height: 3px; margin: 14px auto 0; background: rgba(255,255,255,0.15); border-radius: 3px; overflow: hidden; opacity: 0; transition: opacity .3s; }
+        #hold-bar { height: 100%; width: 0%; background: var(--a); box-shadow: 0 0 8px var(--a); }
+        #free-hint {
+            position: absolute; bottom: calc(22px + env(safe-area-inset-bottom)); width: 100%; text-align: center;
+            z-index: 100; pointer-events: none; opacity: 0; transition: opacity 1s;
+            color: rgba(255,220,229,0.65); font-size: 12px; letter-spacing: 2px; padding: 0 16px;
+        }
 
         /* 3. 告白文字 UI */
         #ui-layer {
-            position: absolute; inset: 0; display: flex; flex-direction: column; 
+            position: absolute; inset: 0; display: flex; flex-direction: column;
             justify-content: center; align-items: center; pointer-events: none; z-index: 10;
         }
         .main-text {
-            font-size: 11vw; font-weight: 900; color: #fff; opacity: 0;
-            text-shadow: 0 0 30px var(--p); transition: 0.6s; transform: scale(0.8);
+            font-size: min(11vw, 72px); font-weight: 900; color: #fff; opacity: 0;
+            text-shadow: 0 0 30px var(--p); transition: opacity 0.6s, transform 0.6s; transform: scale(0.8);
             text-align: center; padding: 0 20px;
         }
-        .sub-text { font-size: 4.5vw; color: var(--a); opacity: 0; margin-top: 15px; letter-spacing: 4px; transition: 0.8s; text-align: center; }
+        .sub-text { font-size: min(4.5vw, 28px); color: var(--a); opacity: 0; margin-top: 15px; letter-spacing: 4px; transition: opacity 0.8s; text-align: center; padding: 0 16px; }
 
-        #input_video { position: fixed; top: 10px; right: 10px; width: 50px; height: 70px; border-radius: 8px; opacity: 0.2; transform: scaleX(-1); object-fit: cover; z-index: 100; pointer-events: none; }
+        /* 摄像头小窗：保持小尺寸，不挡画面 */
+        #input_video { position: fixed; top: calc(10px + env(safe-area-inset-top)); right: 10px; width: 50px; height: 70px; border-radius: 8px; opacity: 0.35; transform: scaleX(-1); object-fit: cover; z-index: 100; pointer-events: none; }
 
         canvas { display: block; width: 100vw; height: 100vh; }
     </style>
@@ -66,19 +96,22 @@
         <div id="loading-part">
             <div style="color: #fff; letter-spacing: 4px; font-size: 14px;">致刘字凡</div>
             <div class="progress-container"><div id="progress-bar"></div></div>
-            <div class="loading-hint" id="load-msg">INITIALIZING...</div>
+            <div class="loading-hint" id="load-msg">正在为你收集星星…</div>
         </div>
         <div class="letter-text" id="confession-text">
             认识你之后，才发现原来心动是藏不住的小事，是看到有趣的事第一时间想分享，是发呆时会不自觉想起你的样子，是想把所有温柔和偏爱都给你。我贪恋和你相处的每一刻，轻松又安心，更期待往后的岁岁年年，身边有你，再养一只软乎乎的小狗，三餐四季，平淡相伴，把平凡的日子过得热气腾腾。其实我想说，我喜欢你，不是一时兴起，是深思熟虑，想和你一起，守着烟火，牵着小狗，共度余生。
         </div>
+        <div id="notice"></div>
         <button id="start-btn">开启星河响应</button>
     </div>
 </div>
 
 <div id="tutorial-hud">
-    <div class="step-info" id="step-count">Tutorial 1/3</div>
+    <div class="step-info" id="step-count">第 1 步 / 共 3 步</div>
     <div class="step-desc" id="step-desc">双手拼成一个爱心</div>
+    <div id="hold-bar-wrap"><div id="hold-bar"></div></div>
 </div>
+<div id="free-hint">双手拼爱心 · 🤟 · 张开手掌，随便玩</div>
 
 <video id="input_video" playsinline autoplay muted></video>
 
@@ -89,103 +122,203 @@
 
 <canvas id="stage"></canvas>
 
-<script src="https://cdn.bootcdn.net/ajax/libs/three.js/r128/three.min.js"></script>
-
 <script>
+// ---------- 带超时和备用源的脚本加载 ----------
+function loadScript(urls, timeoutMs) {
+    return new Promise((resolve, reject) => {
+        let i = 0;
+        const tryNext = () => {
+            if (i >= urls.length) return reject(new Error('all cdn failed'));
+            const s = document.createElement('script');
+            let done = false;
+            const timer = setTimeout(() => { if (!done) { done = true; s.remove(); i++; tryNext(); } }, timeoutMs || 8000);
+            s.onload = () => { if (!done) { done = true; clearTimeout(timer); resolve(urls[i]); } };
+            s.onerror = () => { if (!done) { done = true; clearTimeout(timer); i++; tryNext(); } };
+            s.src = urls[i];
+            document.head.appendChild(s);
+        };
+        tryNext();
+    });
+}
+const THREE_URLS = [
+    'https://cdn.bootcdn.net/ajax/libs/three.js/r128/three.min.js',
+    'https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js',
+    'https://unpkg.com/three@0.128.0/build/three.min.js'
+];
+const HANDS_BASES = [
+    'https://cdn.jsdelivr.net/npm/@mediapipe/hands',
+    'https://fastly.jsdelivr.net/npm/@mediapipe/hands',
+    'https://unpkg.com/@mediapipe/hands'
+];
+
 // --- 粒子引擎 ---
 class StarSystem {
     constructor() {
-        this.particleCount = window.innerWidth < 600 ? 15000 : 30000;
+        this.particleCount = window.innerWidth < 600 ? 12000 : 26000;
         this.scene = new THREE.Scene();
-        this.camera = new THREE.PerspectiveCamera(75, window.innerWidth/window.innerHeight, 0.1, 1000);
+        this.camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
         this.camera.position.z = 55;
-        this.renderer = new THREE.WebGLRenderer({ canvas: document.getElementById('stage'), antialias: false, alpha: true });
+        this.renderer = new THREE.WebGLRenderer({ canvas: document.getElementById('stage'), antialias: false, alpha: true, powerPreference: 'low-power' });
         this.renderer.setSize(window.innerWidth, window.innerHeight);
-        this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+        this.mode = 'IDLE';
+        this.center = { x: 0, y: 0 };
+        this.paused = false;
         this.init();
+        this.onResize();
+        window.addEventListener('resize', () => this.onResize());
+        document.addEventListener('visibilitychange', () => { this.paused = document.hidden; });
         this.animate();
+    }
+
+    onResize() {
+        const w = window.innerWidth, h = window.innerHeight;
+        this.camera.aspect = w / h;
+        this.camera.updateProjectionMatrix();
+        this.renderer.setSize(w, h);
+        // 竖屏时形态整体缩小，避免爱心超出屏幕两边
+        this.shapeScale = Math.min(1, (w / h) / 0.85);
+        this.targetsDirty = true;
     }
 
     init() {
         const geo = new THREE.BufferGeometry();
-        this.pos = new Float32Array(this.particleCount * 3);
-        this.targets = new Float32Array(this.particleCount * 3);
-        const colors = new Float32Array(this.particleCount * 3);
-        
-        // 初始：完全散开
-        for (let i = 0; i < this.particleCount; i++) {
-            this.pos[i*3] = this.targets[i*3] = (Math.random() - 0.5) * 150;
-            this.pos[i*3+1] = this.targets[i*3+1] = (Math.random() - 0.5) * 100;
-            this.pos[i*3+2] = this.targets[i*3+2] = (Math.random() - 0.5) * 50;
+        const n = this.particleCount;
+        this.pos = new Float32Array(n * 3);
+        this.targets = new Float32Array(n * 3);
+        const colors = new Float32Array(n * 3);
+        // 每种形态的偏移量只算一次，之后只做平移，不再每帧随机抖
+        this.offHeart = new Float32Array(n * 2);
+        this.offRock = new Float32Array(n * 2);
+        this.offOpen = new Float32Array(n * 2);
+        this.offIdle = new Float32Array(n * 2);
+        for (let i = 0; i < n; i++) {
+            const i3 = i * 3, i2 = i * 2;
+            this.pos[i3] = this.targets[i3] = (Math.random() - 0.5) * 150;
+            this.pos[i3 + 1] = this.targets[i3 + 1] = (Math.random() - 0.5) * 100;
+            this.pos[i3 + 2] = this.targets[i3 + 2] = (Math.random() - 0.5) * 50;
+
+            // 爱心：曲线方程 + 厚度散布，形状固定
+            const t = Math.random() * Math.PI * 2;
+            const thick = 0.75 + Math.random() * 0.45;
+            this.offHeart[i2] = 1.35 * thick * 16 * Math.pow(Math.sin(t), 3) * 0.62;
+            this.offHeart[i2 + 1] = 1.35 * thick * (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) * 0.62;
+            // 螺旋星系
+            const a = (i / n) * Math.PI * 16 + (Math.random() - 0.5) * 0.35;
+            const r = 0.5 * a * (0.85 + Math.random() * 0.3);
+            this.offRock[i2] = Math.cos(a) * r;
+            this.offRock[i2 + 1] = Math.sin(a) * r;
+            // 炸开圆环
+            const ang = Math.random() * Math.PI * 2;
+            const rr = 34 + Math.random() * 26;
+            this.offOpen[i2] = Math.cos(ang) * rr;
+            this.offOpen[i2 + 1] = Math.sin(ang) * rr;
+            // 待机散开
+            this.offIdle[i2] = (Math.random() - 0.5) * 150;
+            this.offIdle[i2 + 1] = (Math.random() - 0.5) * 100;
 
             const c = new THREE.Color();
             c.setHSL(0.93 + Math.random() * 0.07, 0.8, 0.6);
-            colors[i*3] = c.r; colors[i*3+1] = c.g; colors[i*3+2] = c.b;
+            colors[i3] = c.r; colors[i3 + 1] = c.g; colors[i3 + 2] = c.b;
         }
         geo.setAttribute('position', new THREE.BufferAttribute(this.pos, 3));
         geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
-        const mat = new THREE.PointsMaterial({ size: 0.8, vertexColors: true, blending: THREE.AdditiveBlending, transparent: true, opacity: 0.8, map: this.createTex() });
+        const mat = new THREE.PointsMaterial({ size: 0.8, vertexColors: true, blending: THREE.AdditiveBlending, transparent: true, opacity: 0.8, map: this.createTex(), depthWrite: false });
         this.points = new THREE.Points(geo, mat);
         this.scene.add(this.points);
-        this.mode = 'IDLE';
+        this.targetsDirty = true;
     }
 
     createTex() {
         const c = document.createElement('canvas'); c.width = 32; c.height = 32;
         const ctx = c.getContext('2d');
-        const g = ctx.createRadialGradient(16,16,0,16,16,16);
+        const g = ctx.createRadialGradient(16, 16, 0, 16, 16, 16);
         g.addColorStop(0, 'white'); g.addColorStop(1, 'transparent');
-        ctx.fillStyle = g; ctx.fillRect(0,0,32,32);
+        ctx.fillStyle = g; ctx.fillRect(0, 0, 32, 32);
         return new THREE.CanvasTexture(c);
     }
 
-    update(mode, center = {x:0, y:0}) {
-        this.mode = mode;
-        const time = Date.now() * 0.001;
-        for (let i = 0; i < this.particleCount; i++) {
-            const i3 = i * 3;
-            if (mode === 'HEART') {
-                const t = Math.random() * Math.PI * 2;
-                const r = 1.35;
-                this.targets[i3] = center.x + r * (16 * Math.pow(Math.sin(t), 3));
-                this.targets[i3+1] = center.y + r * (13 * Math.cos(t) - 5*Math.cos(2*t) - 2*Math.cos(3*t) - Math.cos(4*t));
-            } else if (mode === 'ROCK') {
-                const a = (i/this.particleCount) * Math.PI * 16;
-                const r = 0.5 * a;
-                this.targets[i3] = center.x + Math.cos(a + time) * r;
-                this.targets[i3+1] = center.y + Math.sin(a + time) * r;
-            } else if (mode === 'OPEN') {
-                const angle = Math.random() * Math.PI * 2;
-                const r = 50 + Math.random() * 30;
-                this.targets[i3] = center.x + Math.cos(angle) * r;
-                this.targets[i3+1] = center.y + Math.sin(angle) * r;
-            } else {
-                // IDLE: 散开并随时间缓慢漂浮
-                this.targets[i3] += Math.sin(time * 0.2 + i) * 0.05;
-                this.targets[i3+1] += Math.cos(time * 0.2 + i) * 0.05;
-                // 防止跑太远
-                if(Math.abs(this.targets[i3]) > 80) this.targets[i3] *= 0.99;
-                if(Math.abs(this.targets[i3+1]) > 60) this.targets[i3+1] *= 0.99;
-            }
+    setMode(mode, center) {
+        if (mode !== this.mode) { this.mode = mode; this.targetsDirty = true; }
+        if (center && (Math.abs(center.x - this.center.x) > 0.15 || Math.abs(center.y - this.center.y) > 0.15)) {
+            this.center = center; this.targetsDirty = true;
         }
     }
 
+    rebuildTargets() {
+        const off = this.mode === 'HEART' ? this.offHeart
+            : this.mode === 'ROCK' ? this.offRock
+            : this.mode === 'OPEN' ? this.offOpen : this.offIdle;
+        const s = this.mode === 'IDLE' ? 1 : (this.shapeScale || 1);
+        const cx = this.mode === 'IDLE' ? 0 : this.center.x;
+        const cy = this.mode === 'IDLE' ? 0 : this.center.y;
+        for (let i = 0; i < this.particleCount; i++) {
+            this.targets[i * 3] = cx + off[i * 2] * s;
+            this.targets[i * 3 + 1] = cy + off[i * 2 + 1] * s;
+        }
+        this.targetsDirty = false;
+    }
+
     animate() {
+        requestAnimationFrame(() => this.animate());
+        if (this.paused) return;
+        if (this.targetsDirty) this.rebuildTargets();
         const p = this.points.geometry.attributes.position.array;
-        const lerp = (this.mode === 'IDLE') ? 0.02 : 0.08;
-        for (let i = 0; i < this.particleCount * 3; i++) {
+        const lerp = this.mode === 'IDLE' ? 0.02 : 0.09;
+        for (let i = 0; i < p.length; i++) {
             p[i] += (this.targets[i] - p[i]) * lerp;
         }
         this.points.geometry.attributes.position.needsUpdate = true;
+        // 螺旋形态缓慢旋转，待机时轻轻漂移
+        this.points.rotation.z += this.mode === 'ROCK' ? 0.0035 : 0.0004;
+        if (this.mode !== 'ROCK') this.points.rotation.z *= 0.995;
         this.renderer.render(this.scene, this.camera);
-        requestAnimationFrame(() => this.animate());
     }
+}
+
+// --- 手势判断：用指尖到手腕的距离，手歪着也能认 ---
+function dist(a, b) { return Math.hypot(a.x - b.x, a.y - b.y); }
+function fingerExtended(lm, tip, pip) {
+    // 指尖离手腕明显比指节远 = 伸直
+    return dist(lm[tip], lm[0]) > dist(lm[pip], lm[0]) * 1.12;
+}
+function fingerFolded(lm, tip, pip) {
+    return dist(lm[tip], lm[0]) < dist(lm[pip], lm[0]) * 1.05;
+}
+function detectGestures(handsLm) {
+    const h = handsLm[0];
+    const thumbOut = dist(h[4], h[17]) > dist(h[3], h[17]) * 1.08;
+    const indexUp = fingerExtended(h, 8, 6);
+    const middleUp = fingerExtended(h, 12, 10);
+    const ringUp = fingerExtended(h, 16, 14);
+    const pinkyUp = fingerExtended(h, 20, 18);
+    const middleDown = fingerFolded(h, 12, 10);
+    const ringDown = fingerFolded(h, 16, 14);
+    const isRock = indexUp && pinkyUp && middleDown && ringDown && thumbOut;
+    const isOpen = indexUp && middleUp && ringUp && pinkyUp;
+    let isHeart = false, heartCenter = null;
+    if (handsLm.length === 2) {
+        const a = handsLm[0], b = handsLm[1];
+        const indexNear = dist(a[8], b[8]) < 0.20;
+        const thumbNear = dist(a[4], b[4]) < 0.24;
+        isHeart = indexNear && thumbNear;
+        heartCenter = {
+            x: ((a[9].x + b[9].x) / 2 - 0.5) * -75,
+            y: (0.5 - (a[9].y + b[9].y) / 2) * 85
+        };
+    }
+    const center = { x: (h[9].x - 0.5) * -75, y: (0.5 - h[9].y) * 85 };
+    return { isRock, isOpen, isHeart, center, heartCenter };
 }
 
 // --- 控制器 ---
 const App = {
-    currentStep: 0, 
+    currentStep: 0,
     freeMode: false,
+    holdMs: 0,
+    lastResultAt: 0,
+    launching: false,
+    handsReady: false,
     steps: [
         { id: 'HEART', desc: '请伸出两只手拼成爱心', txt1: '刘字凡，我爱你', txt2: '这是我为你编织的星河' },
         { id: 'ROCK', desc: '真聪明！现在试试 🤟 手势', txt1: '你是我的唯一', txt2: 'I Love You Forever' },
@@ -199,19 +332,52 @@ const App = {
             lp: document.getElementById('loading-part'),
             lt: document.getElementById('confession-text'),
             btn: document.getElementById('start-btn'),
-            hud: document.getElementById('tutorial-hud')
+            hud: document.getElementById('tutorial-hud'),
+            notice: document.getElementById('notice')
         };
-        this.engine = new StarSystem();
-        this.updateProgress(30, 'GATHERING STARS...');
-        
-        const script = document.createElement('script');
-        script.src = "https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js";
-        document.head.appendChild(script);
+        this.isWeChat = /MicroMessenger/i.test(navigator.userAgent);
+        try {
+            await loadScript(THREE_URLS, 8000);
+            this.engine = new StarSystem();
+        } catch (e) {
+            // 粒子库挂了也先把信给她看
+            this.showLetter();
+            this.showNotice('星星暂时没收集齐，网络有点慢。先看信，稍后点下面按钮重试。', '重新加载', () => location.reload());
+            return;
+        }
+        this.updateProgress(35, '正在为你收集星星…');
+        this.loadHands().then(() => {
+            this.updateProgress(100, '星河准备好了');
+            setTimeout(() => this.showLetter(), 500);
+        }).catch(() => {
+            // 手势库加载失败：信照样看，按钮变成重试
+            this.showLetter();
+            this.showNotice('手势识别没加载出来，可能是网络慢。先看信，点下面按钮再试一次。', '再试一次', async () => {
+                this.hideNotice();
+                try { await this.loadHands(); this.armStartButton(); }
+                catch (e) { this.showNotice('还是没加载出来，换个网络或稍后再打开试试。', '再试一次', () => location.reload()); }
+            });
+        });
+    },
 
-        script.onload = () => {
-            this.updateProgress(100, 'CONNECTED');
-            setTimeout(() => this.showLetter(), 800);
-        };
+    async loadHands() {
+        if (this.handsReady) return;
+        const urls = HANDS_BASES.map(b => b + '/hands.js');
+        const used = await loadScript(urls, 10000);
+        this.handsBase = used.replace(/\/hands\.js$/, '');
+        this.hands = new Hands({ locateFile: f => `${this.handsBase}/${f}` });
+        this.hands.setOptions({
+            maxNumHands: 2,
+            modelComplexity: 0,
+            minDetectionConfidence: 0.5,
+            minTrackingConfidence: 0.5
+        });
+        this.hands.onResults(res => this.handleResults(res));
+        // 看信的时候就后台把模型下好，点按钮秒开
+        if (this.hands.initialize) {
+            this.hands.initialize().catch(() => {});
+        }
+        this.handsReady = true;
     },
 
     updateProgress(p, msg) {
@@ -219,104 +385,185 @@ const App = {
         this.ui.msg.innerText = msg;
     },
 
+    showNotice(text, btnText, onBtn) {
+        this.ui.notice.innerHTML = '';
+        const div = document.createElement('div');
+        div.textContent = text;
+        this.ui.notice.appendChild(div);
+        if (btnText && onBtn) {
+            const b = document.createElement('button');
+            b.textContent = btnText;
+            b.onclick = onBtn;
+            this.ui.notice.appendChild(b);
+        }
+        this.ui.notice.style.display = 'block';
+    },
+    hideNotice() { this.ui.notice.style.display = 'none'; },
+
     showLetter() {
+        if (this.letterShown) return;
+        this.letterShown = true;
         this.ui.lp.style.display = 'none';
         this.ui.lt.style.display = 'block';
         setTimeout(() => {
             this.ui.lt.style.opacity = 1;
-            this.ui.btn.classList.add('active');
-            this.ui.btn.onclick = () => this.launch();
+            if (this.isWeChat) {
+                this.showNotice('小提示：微信里可能开不了摄像头。点右上角「···」，选「在浏览器打开」，星河才能动起来。');
+            }
+            if (this.handsReady) this.armStartButton();
         }, 100);
     },
 
+    armStartButton() {
+        this.ui.btn.classList.add('active');
+        this.ui.btn.disabled = false;
+        this.ui.btn.onclick = () => this.launch();
+    },
+
     async launch() {
+        if (this.launching) return; // 防连点开两个摄像头
+        this.launching = true;
+        this.ui.btn.disabled = true;
+        this.ui.btn.textContent = '正在开启…';
         try {
-            const stream = await navigator.mediaDevices.getUserMedia({ 
-                video: { facingMode: "user", width: { ideal: 480 }, height: { ideal: 640 } } 
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                throw new Error('no-camera-api');
+            }
+            const stream = await navigator.mediaDevices.getUserMedia({
+                video: { facingMode: 'user', width: { ideal: 480 }, height: { ideal: 640 } },
+                audio: false
             });
-            document.getElementById('input_video').srcObject = stream;
+            this.stream = stream;
+            const video = document.getElementById('input_video');
+            video.srcObject = stream;
+            await video.play().catch(() => {});
             document.getElementById('init-layer').style.opacity = 0;
             setTimeout(() => {
                 document.getElementById('init-layer').style.display = 'none';
                 this.ui.hud.style.opacity = 1;
-            }, 1500);
+            }, 1200);
+            this.startRecognition(video);
+        } catch (e) {
+            this.launching = false;
+            this.ui.btn.disabled = false;
+            this.ui.btn.textContent = '开启星河响应';
+            const tip = this.isWeChat
+                ? '微信里开不了摄像头。点右上角「···」，选「在浏览器打开」再试。'
+                : '摄像头没开起来。点按钮时请选「允许」，如果刚才点了拒绝，去浏览器设置里把这个网站的摄像头权限打开，再点一次。';
+            this.showNotice(tip, '再试一次', () => { this.hideNotice(); this.launch(); });
+        }
+    },
 
-            const hands = new Hands({locateFile: (f) => `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${f}`});
-            hands.setOptions({ maxNumHands: 2, modelComplexity: 1, minDetectionConfidence: 0.7 });
-            hands.onResults(res => this.handleResults(res));
-
-            const proc = async () => {
-                await hands.send({image: document.getElementById('input_video')});
-                requestAnimationFrame(proc);
-            };
-            proc();
-        } catch (e) { alert("请确保HTTPS环境并开启摄像头权限"); }
+    startRecognition(video) {
+        let busy = false, lastAt = 0;
+        const proc = async (now) => {
+            requestAnimationFrame(proc);
+            if (document.hidden || busy) return;
+            if (now - lastAt < 33) return; // 识别限帧约 30 次/秒，省电又够灵敏
+            if (video.readyState < 2) return;
+            busy = true; lastAt = now;
+            try { await this.hands.send({ image: video }); } catch (e) {}
+            busy = false;
+        };
+        requestAnimationFrame(proc);
     },
 
     handleResults(res) {
-        if (!res.multiHandLandmarks || res.multiHandLandmarks.length === 0) {
-            this.engine.update('IDLE');
+        const now = performance.now();
+        const dt = Math.min(now - (this.lastResultAt || now), 200);
+        this.lastResultAt = now;
+        const lms = res.multiHandLandmarks;
+        if (!lms || lms.length === 0) {
+            this.engine.setMode('IDLE');
             this.updateMainUI(false);
+            this.decayHold(dt);
+            return;
+        }
+        const g = detectGestures(lms);
+        const gestureOf = { HEART: g.isHeart, ROCK: g.isRock, OPEN: g.isOpen };
+        const centerFor = id => (id === 'HEART' && g.heartCenter) ? g.heartCenter : g.center;
+
+        if (this.freeMode) {
+            const hit = ['HEART', 'ROCK', 'OPEN'].find(id => gestureOf[id]);
+            if (hit) {
+                const step = this.steps.find(s => s.id === hit);
+                this.engine.setMode(hit, centerFor(hit));
+                this.updateMainUI(true, step.txt1, step.txt2);
+            } else {
+                this.engine.setMode('IDLE');
+                this.updateMainUI(false);
+            }
             return;
         }
 
-        const h1 = res.multiHandLandmarks[0];
-        const center = { x: (h1[9].x - 0.5) * -75, y: (0.5 - h1[9].y) * 85 };
-        
-        // 手势检测逻辑
-        const isRock = h1[8].y > h1[6].y && h1[12].y > h1[10].y && h1[20].y < h1[18].y;
-        const isOpen = h1[8].y < h1[6].y && h1[12].y < h1[10].y && h1[16].y < h1[14].y;
-        const isHeart = (res.multiHandLandmarks.length === 2 && Math.hypot(h1[8].x - res.multiHandLandmarks[1][8].x, h1[8].y - res.multiHandLandmarks[1][8].y) < 0.22);
-
-        if (this.freeMode) {
-            // 自由模式：检测到任何手势立即触发
-            if (isHeart) { this.engine.update('HEART', center); this.updateMainUI(true, this.steps[0].txt1, this.steps[0].txt2); }
-            else if (isRock) { this.engine.update('ROCK', center); this.updateMainUI(true, this.steps[1].txt1, this.steps[1].txt2); }
-            else if (isOpen) { this.engine.update('OPEN', center); this.updateMainUI(true, this.steps[2].txt1, this.steps[2].txt2); }
-            else { this.engine.update('IDLE'); this.updateMainUI(false); }
-        } else {
-            // 教学模式：只能触发当前步骤
-            const step = this.steps[this.currentStep];
-            let detected = false;
-            if (step.id === 'HEART' && isHeart) detected = true;
-            else if (step.id === 'ROCK' && isRock) detected = true;
-            else if (step.id === 'OPEN' && isOpen) detected = true;
-
-            if (detected) {
-                this.engine.update(step.id, center);
-                this.updateMainUI(true, step.txt1, step.txt2);
-                if (!this.timer) {
-                    this.timer = setTimeout(() => {
-                        if (this.currentStep < this.steps.length - 1) {
-                            this.currentStep++;
-                            document.getElementById('step-count').innerText = `Tutorial ${this.currentStep+1}/3`;
-                            document.getElementById('step-desc').innerText = this.steps[this.currentStep].desc;
-                        } else {
-                            // 教学结束
-                            this.freeMode = true;
-                            this.ui.hud.style.opacity = 0;
-                            setTimeout(() => this.ui.hud.style.display = 'none', 1000);
-                        }
-                        this.timer = null;
-                    }, 3000); // 每个步骤停留3秒进入下一步
-                }
-            } else {
-                this.engine.update('IDLE');
-                this.updateMainUI(false);
+        const step = this.steps[this.currentStep];
+        if (gestureOf[step.id]) {
+            this.engine.setMode(step.id, centerFor(step.id));
+            this.updateMainUI(true, step.txt1, step.txt2);
+            // 手势保持住才计时，看清告白字再进下一步
+            this.holdMs += dt;
+            this.updateHoldBar();
+            if (this.holdMs >= 2500) {
+                this.holdMs = 0;
+                this.updateHoldBar();
+                this.nextStep();
             }
+        } else {
+            this.engine.setMode('IDLE');
+            this.updateMainUI(false);
+            this.decayHold(dt);
+        }
+    },
+
+    decayHold(dt) {
+        if (this.holdMs > 0) {
+            this.holdMs = Math.max(0, this.holdMs - dt * 0.6);
+            this.updateHoldBar();
+        }
+    },
+
+    updateHoldBar() {
+        const wrap = document.getElementById('hold-bar-wrap');
+        const bar = document.getElementById('hold-bar');
+        wrap.style.opacity = this.holdMs > 0 ? 1 : 0;
+        bar.style.width = Math.min(100, this.holdMs / 2500 * 100) + '%';
+    },
+
+    nextStep() {
+        if (this.currentStep < this.steps.length - 1) {
+            this.currentStep++;
+            document.getElementById('step-count').innerText = `第 ${this.currentStep + 1} 步 / 共 3 步`;
+            document.getElementById('step-desc').innerText = this.steps[this.currentStep].desc;
+        } else {
+            this.freeMode = true;
+            this.ui.hud.style.opacity = 0;
+            setTimeout(() => this.ui.hud.style.display = 'none', 1000);
+            document.getElementById('free-hint').style.opacity = 1;
         }
     },
 
     updateMainUI(show, t1, t2) {
         const d1 = document.getElementById('t1'), d2 = document.getElementById('t2');
-        if(t1) d1.innerText = t1; if(t2) d2.innerText = t2;
-        d1.style.opacity = show ? 1 : 0;
-        d2.style.opacity = show ? 0.8 : 0;
-        d1.style.transform = show ? 'scale(1)' : 'scale(0.8)';
+        if (t1) d1.innerText = t1;
+        if (t2) d2.innerText = t2;
+        if (show) {
+            clearTimeout(this.hideTimer);
+            d1.style.opacity = 1;
+            d2.style.opacity = 0.8;
+            d1.style.transform = 'scale(1)';
+        } else if (!this.hideTimer) {
+            // 手离开后文字停留 1 秒再淡出
+            this.hideTimer = setTimeout(() => {
+                d1.style.opacity = 0;
+                d2.style.opacity = 0;
+                d1.style.transform = 'scale(0.8)';
+                this.hideTimer = null;
+            }, 1000);
+        }
     }
 };
 
-window.onload = () => App.init();
+window.addEventListener('load', () => App.init());
 </script>
 </body>
 </html>
